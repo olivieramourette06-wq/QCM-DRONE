@@ -1,6 +1,6 @@
 // Repère : garde l'app disponible hors ligne. VERSION est changée automatiquement à chaque construction.
-const VERSION='repere-05dfbdf644';
-const FILES=['./','index.html','style.css','content.js','app.js','api.js','catalog.js','local-api.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png'];
+const VERSION='repere-b2cddc4cfa';
+const FILES=['./','index.html','style.css','content.js','app.js','api.js','catalog.js','local-api.js','sauvegarde.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('repere-')&&k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{

@@ -26,6 +26,7 @@ for f in ['style.css', 'content.js', 'icon.svg']:
 shutil.copy(SRC / 'worker' / 'api.js', OUT / 'api.js')
 shutil.copy(SRC / 'worker' / 'catalog.js', OUT / 'catalog.js')
 shutil.copy(TOOLS / 'local-api.js', OUT / 'local-api.js')
+shutil.copy(TOOLS / 'sauvegarde.js', OUT / 'sauvegarde.js')
 shutil.copy(TOOLS / 'manifest.webmanifest', OUT / 'manifest.webmanifest')
 
 # 2. app.js : textes qui parlaient d'un serveur en ligne -> l'iPhone
@@ -47,7 +48,7 @@ html = (SRC / 'web' / 'index.html').read_text(encoding='utf-8')
 html = must_replace(html, 'href="/icon.svg"', 'href="icon.svg"', 'index.html')
 html = must_replace(html, 'href="/style.css"', 'href="style.css"', 'index.html')
 html = must_replace(html, '<script src="/content.js"></script><script src="/app.js"></script>',
-                    '<script src="local-api.js"></script><script src="content.js"></script><script src="app.js"></script>'
+                    '<script src="local-api.js"></script><script src="content.js"></script><script src="app.js"></script><script src="sauvegarde.js"></script>'
                     '<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));</script>',
                     'index.html')
 html = must_replace(html, '</title>',

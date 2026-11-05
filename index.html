@@ -1257,6 +1257,11 @@ function home(){
     h+=`<p class="note">Aucune série encore enregistrée. Chaque série que vous commencez apparaîtra ici : terminée ou non, réussie ou non, avec toutes vos réponses.</p>`;
   }
   h+=`</div>`;
+  h+=`<div class="panel stack"><h2>Sauvegarde</h2>
+    <p class="note">Vos résultats restent sur ce téléphone. Pour ne pas les perdre (perte, casse, nouveau téléphone), enregistrez de temps en temps une copie dans Fichiers → iCloud Drive.${lastBackupNote()}</p>
+    <div class="row"><button class="btn" id="b-backup">Sauvegarder mes résultats</button><button class="btn ghost" id="b-restore">Restaurer une sauvegarde</button></div>
+    <input type="file" id="f-restore" accept=".json,application/json" hidden>
+    <p class="note" id="bk-msg" role="status"></p></div>`;
 
   function meta(key,qc){
     const st=statsFor(byKey[key]||[]);
@@ -1288,6 +1293,49 @@ function home(){
   if(bm)bm.onclick=()=>start(shuffle(ITEMS.filter(it=>missed.includes(it.id))),'missed');
   app.querySelectorAll('.tcard[data-t]').forEach(b=>b.onclick=()=>start(shuffle(ITEMS.filter(it=>it.t===b.dataset.t)),b.dataset.t));
   app.querySelectorAll('.hrow').forEach(b=>b.onclick=()=>detail(b.dataset.h));
+  document.getElementById('b-backup').onclick=backup;
+  const fi=document.getElementById('f-restore');
+  document.getElementById('b-restore').onclick=()=>fi.click();
+  fi.onchange=()=>{if(fi.files[0])restore(fi.files[0]);};
+}
+
+/* ---------- Sauvegarde / restauration (fichier) ---------- */
+const BKEY='qcm-derniere-sauvegarde';
+function lastBackupNote(){let d=null;try{d=localStorage.getItem(BKEY);}catch(e){}
+  return d?` Dernière sauvegarde : ${fmtDate(d)}.`:' Aucune sauvegarde faite pour l\'instant.';}
+function bkMsg(t){const m=document.getElementById('bk-msg');if(m)m.textContent=t;}
+async function backup(){
+  const now=new Date();
+  const data={app:'qcm-decouverte-client',version:1,at:now.toISOString(),store,hist};
+  const name='QCM-sauvegarde-'+now.toISOString().slice(0,10)+'.json';
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  const file=new File([blob],name,{type:'application/json'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'Sauvegarde QCM'});
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+      setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+    }
+    try{localStorage.setItem(BKEY,now.toISOString());}catch(e){}
+    home();bkMsg('Copie créée : '+name+'. Choisissez « Enregistrer dans Fichiers » puis iCloud Drive.');
+  }catch(e){if(e&&e.name==='AbortError')bkMsg('Sauvegarde annulée.');else bkMsg('La sauvegarde n\'a pas pu être créée.');}
+}
+async function restore(f){
+  try{
+    const d=JSON.parse(await f.text());
+    if(!d||d.app!=='qcm-decouverte-client'||!Array.isArray(d.hist))throw new Error('format');
+    let added=0;
+    d.hist.forEach(a=>{if(a&&a.id&&!hist.some(x=>x.id===a.id)){hist.push(a);added++;}});
+    hist.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+    if(d.store){
+      const b=d.store.best||{};for(const k in b)store.best[k]=Math.max(store.best[k]||0,b[k]);
+      (d.store.missed||[]).forEach(id=>{if(!store.missed.includes(id))store.missed.push(id);});
+      save();
+    }
+    if(col){hist.forEach(a=>persist(a));}else saveLocalHist();
+    home();bkMsg(added?`Sauvegarde restaurée : ${added} série${added>1?'s':''} ajoutée${added>1?'s':''}.`:'Sauvegarde lue : rien de nouveau à ajouter.');
+  }catch(e){bkMsg('Ce fichier n\'est pas une sauvegarde du QCM.');}
 }
 
 /* ---------- Détail d'une série archivée ---------- */

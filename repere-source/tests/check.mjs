@@ -1,0 +1,4 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import {webcrypto} from 'node:crypto';
+const context={module:{exports:{}}};vm.runInNewContext(fs.readFileSync('web/content.js','utf8'),context);const {TARGETS,tree,FINISH,pitch}=context.module.exports;let edges=0;
+for(const t of TARGETS){const nodes=tree(t);let reachable=new Set();function walk(id,seen=new Set()){if(id.startsWith('fin:')){assert(FINISH[id.slice(4)]);return;}assert(nodes[id],t.id+':'+id);assert(!seen.has(id),'Cycle '+id);reachable.add(id);for(const c of nodes[id].choices){edges++;walk(c.next,new Set([...seen,id]));}}walk('depart');assert.equal(reachable.size,Object.keys(nodes).length,t.id);for(const y of [2027,2028])for(const m of ['phone','visit']){const p=pitch(t,m,y);assert(p.endsWith('?'));assert(p.split(/\s+/).length<90);if(y===2027)assert(p.includes('prépare'));} }
+console.log('PASS: 8 targets, valid reachable graph branches and 32 pitches.');

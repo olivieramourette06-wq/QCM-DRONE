@@ -1,0 +1,40 @@
+REPÈRE — CODE SOURCE DE LA VERSION 6
+Version publiée le 5 novembre 2026.
+Commit : 3b7def2f51b319cea74e2383f397ae6433f7f9a0
+
+CONTENU
+web/content.js : cibles, métiers, pitchs et arbres de découverte.
+web/app.js : navigation, entraînement, brouillons et carnet terrain.
+web/style.css : mise en page, notamment pour téléphone.
+web/index.html : page de départ.
+worker/api.js : API du carnet privé, corbeille, historique, sauvegarde et restauration.
+worker/catalog.js : catalogue généré des questions et branches autorisées.
+scripts/ : génération et construction du Worker.
+tests/ : tests des parcours et du stockage simulé.
+dist/server/index.js : version construite pour l’hébergement.
+
+CONSTRUCTION ET VÉRIFICATION
+Avec Node.js récent (version 24 utilisée lors de la validation) et Bash,
+depuis le dossier Repere-source-v6 :
+  npm run build
+  npm run validate
+  node tests/check.mjs
+  node tests/storage.mjs
+  node tests/ui-regression.cjs
+
+Le dossier web permet de prévisualiser l’interface via un serveur HTTP statique.
+Un simple serveur statique ne fournit pas l’API du carnet terrain.
+Le stockage distant nécessite un environnement Cloudflare Workers avec le
+binding R2 BUCKET et une couche d’authentification de confiance.
+La version Sites utilise l’identité fournie par la plateforme dans l’en-tête
+oai-authenticated-user-id. Sur un autre hébergement, il faut adapter et protéger
+cette authentification : ne pas accepter cet en-tête directement du public.
+La configuration fournie identifie le projet Sites existant ; la remplacer pour
+un nouveau déploiement indépendant.
+
+Cette archive contient le code, pas les données des prospects, les brouillons
+locaux, ni les clés d’accès. Pour récupérer les données enregistrées, utiliser
+Terrain → Sauvegarder mes ajouts et leur historique dans l’application privée.
+
+Les fichiers source sont ceux du commit indiqué, sans modification.
+Ce fichier LISEZ-MOI.txt a été ajouté pour accompagner l’export.

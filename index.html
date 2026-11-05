@@ -1,0 +1,1439 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="QCM Drone">
+<meta name="theme-color" content="#eef1ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1614" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Ajouts app iPhone : marges des encoches et barre d'accueil, pas de zoom ni de surlignage au toucher */
+.wrap{padding-top:max(20px,calc(env(safe-area-inset-top,0px) + 8px))!important;padding-bottom:max(48px,calc(env(safe-area-inset-bottom,0px) + 24px))!important}
+html{-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+</style>
+<title>QCM découverte client</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Layout : une colonne étroite type carnet de terrain ; bandeau de progression segmenté comme les viroles d'une cuve. */
+:root{
+  --bg:#eef1ef; --paper:#fbfcfb; --ink:#14201c; --muted:#56635e; --line:#cfd8d3;
+  --accent:#1d5a73; --accent-ink:#ffffff; --lamp:#e2a33a;
+  --ok:#1f7a4a; --ok-bg:#e3f3ea; --ko:#b23a2e; --ko-bg:#f9e6e3;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1614; --paper:#17211e; --ink:#e6ece9; --muted:#9aa8a2; --line:#2c3a35;
+  --accent:#6fb3cf; --accent-ink:#0b1a20; --lamp:#f0b552;
+  --ok:#5fcf8f; --ok-bg:#16302a; --ko:#f08376; --ko-bg:#38201d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1614; --paper:#17211e; --ink:#e6ece9; --muted:#9aa8a2; --line:#2c3a35;
+  --accent:#6fb3cf; --accent-ink:#0b1a20; --lamp:#f0b552;
+  --ok:#5fcf8f; --ok-bg:#16302a; --ko:#f08376; --ko-bg:#38201d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;margin:0}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+h1,h2,h3{font-family:var(--display);font-stretch:85%;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:30px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:21px;font-weight:700}
+.eyebrow{font-family:var(--display);font-stretch:100%;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+p{margin:0}
+.stack{display:flex;flex-direction:column;gap:14px}
+.intro{display:flex;flex-direction:column;gap:10px;padding-block:6px 4px}
+.intro p{color:var(--muted)}
+.btn{font:inherit;font-family:var(--display);font-stretch:90%;font-weight:700;font-size:17px;min-height:52px;padding:12px 18px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer;width:100%;text-align:center}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:focus-visible,.choice:focus-visible,.tcard:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:420px){.row{grid-template-columns:1fr}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px}
+.tlist{display:flex;flex-direction:column;gap:8px}
+.tcard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;width:100%;min-height:56px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tcard .tname{font-weight:700;min-width:0}
+.tcard .tmeta{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.best{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:12px;font-weight:700}
+.best.hi{background:var(--ok-bg);color:var(--ok)} .best.lo{background:var(--ko-bg);color:var(--ko)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;font-variant-numeric:tabular-nums}
+.link{font:inherit;background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;padding:10px 0;min-height:44px}
+.viroles{display:flex;gap:3px;margin-block:10px 4px}
+.viroles span{flex:1;height:8px;border-radius:2px;background:var(--line)}
+.viroles span.ok{background:var(--ok)} .viroles span.ko{background:var(--ko)} .viroles span.cur{background:var(--lamp)}
+.qtext{font-size:20px;font-weight:700;line-height:1.35}
+.choices{display:flex;flex-direction:column;gap:10px}
+.choice{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;width:100%;min-height:56px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.choice .l{font-family:var(--display);font-weight:800;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--bg);color:var(--muted)}
+.choice .t{min-width:0}
+.choice.ok{border-color:var(--ok);background:var(--ok-bg)} .choice.ok .l{background:var(--ok);color:var(--paper)}
+.choice.ko{border-color:var(--ko);background:var(--ko-bg)} .choice.ko .l{background:var(--ko);color:var(--paper)}
+.choice[disabled]{cursor:default}
+.choice.dim{opacity:.55}
+.verdict{border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;border:2px solid}
+.verdict.ok{border-color:var(--ok);background:var(--ok-bg)} .verdict.ko{border-color:var(--ko);background:var(--ko-bg)}
+.verdict h3{font-size:20px}
+.verdict.ok h3{color:var(--ok)} .verdict.ko h3{color:var(--ko)}
+.src{font-size:13px;color:var(--muted)}
+.score{font-family:var(--display);font-stretch:75%;font-weight:800;font-size:64px;line-height:1;font-variant-numeric:tabular-nums}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:15px}
+.bar .track{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar .fill{height:100%;background:var(--accent)}
+.bar .n{font-variant-numeric:tabular-nums;color:var(--muted)}
+.miss{display:flex;flex-direction:column;gap:12px}
+.miss .item{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:4px}
+.miss .item b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:420px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpis div{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:10px;background:var(--bg)}
+.kpis b{font-family:var(--display);font-stretch:80%;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+.kpis span{font-size:13px;color:var(--muted)}
+.kpis .ok b{color:var(--ok)} .kpis .ko b{color:var(--ko)}
+.tcard.primary{border:2px solid var(--accent)}
+.hlist{display:flex;flex-direction:column;gap:8px}
+.hrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;width:100%;min-height:56px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.hrow .hl,.hrow .hr{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hrow .hr{align-items:flex-end;text-align:right}
+.hrow .tname{font-weight:700}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.ko{background:var(--ko-bg);color:var(--ko)}
+.chip.ab,.chip.cur{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.recos{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:14px}
+.recos li{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.recos .link{padding:6px 0;min-height:44px}
+.hrow:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+
+@media (prefers-reduced-motion:no-preference){.verdict{animation:pop .18s ease-out}@keyframes pop{from{transform:translateY(4px);opacity:.6}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap" id="app"></div>
+
+<script>
+const THEMES = {
+  dec: "La posture de découverte",
+  ent: "Les questions en entonnoir",
+  sit: "Mises en situation",
+  off: "L'offre, après la découverte",
+  obj: "Répondre aux objections",
+  pit: "Pitch et premier rendez-vous",
+  mot: "Les mots du constat",
+  lim: "Ce que je fais, ce que je refuse",
+  sec: "Sécurité en mission",
+  vol: "Voler avec le Stereo 3",
+  vin: "Le monde du vin",
+  agro: "Moulins et agroalimentaire",
+  ind: "Industrie et apporteurs",
+  eau: "Eau, incendie, revêtement, bâtiment",
+  ach: "Achat, calendrier, partenaires",
+  mar: "Maritime et ouvrages d'art"
+};
+
+const SRC = {
+  rep: "Repère, mon coach de découverte",
+  dire: "Fiche « Ce que je peux faire et dire »",
+  insp: "Livret inspecteur Stereo 3",
+  cult: "Livret culture métier"
+};
+
+// [thème, question, bonne réponse, [mauvaises réponses], explication, source]
+const Q = [
+/* ---------- LA POSTURE DE DÉCOUVERTE ---------- */
+["dec","Quelle est la meilleure première question à poser à un prospect ?",
+ "« Comment observez-vous l'intérieur de vos cuves aujourd'hui, et qui s'en charge ? »",
+ ["« Combien de cuves voudriez-vous faire inspecter par drone cette année ? »","« Avez-vous déjà eu des problèmes de corrosion ou de fissures dans vos cuves ? »","« Saviez-vous qu'un drone revient bien moins cher qu'un cordiste ? »"],
+ "On part de sa pratique actuelle, sans rien supposer. Les autres supposent déjà un besoin, emploient des mots interdits (corrosion, fissure) ou affirment un gain qu'on ne connaît pas encore.","rep"],
+["dec","En début d'échange, dire « ma prestation est plus rapide et moins chère », c'est…",
+ "À éviter : je ne sais pas encore ce que sa pratique lui coûte.",
+ ["Une bonne accroche, à placer dans les 30 premières secondes.","Acceptable si je cite un chiffre moyen du marché régional.","Indispensable au téléphone, sinon le prospect raccroche."],
+ "Règle n° 1 de Repère : ne pas annoncer d'emblée que je serai moins cher, plus rapide ou meilleur. Les gains se construisent avec le client, après la découverte.","rep"],
+["dec","Quel est le principe directeur de toute ma démarche commerciale ?",
+ "Comprendre le client, puis ne proposer que ce qui répond à son besoin.",
+ ["Placer mes huit arguments le plus tôt possible dans l'échange.","Obtenir une date d'intervention avant la fin du premier appel.","Montrer une vidéo du drone dès la première minute de rendez-vous."],
+ "C'est la phrase qui résume les 8 règles de Repère. Un argument qui ne répond à aucun besoin exprimé sonne faux.","rep"],
+["dec","Le prospect répond : « Ça fonctionne bien comme ça, on n'a pas de souci. » Que dites-vous ?",
+ "« Tant mieux. Qu'est-ce qui fait que ça fonctionne bien chez vous ? »",
+ ["« Vous êtes sûr ? Beaucoup de caves découvrent leurs problèmes trop tard. »","« Je vous laisse quand même mes tarifs, on ne sait jamais. »","« Très bien, je vous rappelle dans un an », et je raccroche."],
+ "Je respecte la réponse et je cherche s'il existe une fragilité, sans la fabriquer. Faire peur, c'est inventer un besoin.","rep"],
+["dec","Pendant les cinq premières minutes d'un premier rendez-vous, je parle surtout…",
+ "De lui : son site, ses volumes, ses saisons, son équipe.",
+ ["Du drone : sa cage, sa stabilisation, ses 13 000 lumens.","De mes tarifs, pour qu'il sache tout de suite à quoi s'attendre.","De mes références et de mon parcours dans l'assurance."],
+ "« Je parle de lui pendant cinq minutes, puis de ce qu'il gagne. » Le client juge mes questions et mon écoute, pas mon drone.","cult"],
+["dec","Le prospect emploie un mot technique que vous ne connaissez pas. Que faites-vous ?",
+ "Je lui demande de m'expliquer, il sera content de le faire.",
+ ["Je fais semblant de connaître pour rester crédible face à lui.","Je change discrètement de sujet pour ne pas perdre la face.","Je note le mot et je cherche sa définition après le rendez-vous."],
+ "Prétendre tout savoir trahit le nouveau venu. Phrase utile : « Je viens de l'assurance, j'ai appris votre métier, et j'apprends encore avec chaque client. »","cult"],
+["dec","Comment présenter les gains de temps, de productivité ou de suivi ?",
+ "Comme une valeur à établir avec lui, selon son cas.",
+ ["En chiffres précis dès le pitch, pour marquer les esprits.","Comme un gain moyen d'environ 50 %, constaté chez d'autres.","Je n'en parle jamais, même une fois la découverte terminée."],
+ "Règle n° 5 : je ne les affirme pas avant de connaître le client. Exemple : « Le temps gagné reste à établir avec vous : on compare ce que vous mobilisez aujourd'hui avec une journée groupée. »","rep"],
+["dec","La découverte montre qu'il n'a aucun besoin aujourd'hui. Que faites-vous ?",
+ "Rien à vendre : je laisse ma présentation et je demande qui s'occupe des cuves.",
+ ["J'insiste avec l'argument sécurité, c'est souvent celui qui débloque.","Je propose une remise de lancement pour le faire changer d'avis.","Je lui offre un rapport détaillé gratuit sur une première cuve."],
+ "Fin « pas de besoin » : partir en ayant appris quelque chose et en laissant une bonne image. Je note de le recontacter dans un an. La question « qui s'occupe de vos cuves ? » ouvre souvent sur un apporteur.","rep"],
+["dec","Quelle reformulation est la bonne ?",
+ "« Si je comprends bien, ce qui vous gêne, c'est… »",
+ ["« Donc ce qu'il vous faut, c'est le Carnet de suivi sur trois ans. »","« En résumé, vous avez un problème de revêtement sur vos cuves. »","« Autrement dit, votre méthode actuelle ne suffit plus. »"],
+ "La reformulation reprend sa contrainte avec ses mots. S'il dit oui, j'ai gagné sa confiance. Les autres réponses concluent à sa place ou le jugent.","cult"],
+["dec","Pourquoi reprendre les mots exacts du prospect dans la phrase qui présente l'offre ?",
+ "Il y reconnaît son propre besoin, pas mon argumentaire.",
+ ["Pour aller plus vite et éviter d'avoir à reformuler.","Parce que le devis doit citer la demande mot pour mot.","Pour éviter d'aborder la question du prix trop tôt."],
+ "Dans Repère, chaque phrase de fin cite ses mots entre guillemets : « Vous m'avez dit vouloir suivre ceci : … ».","rep"],
+["dec","Un argument qui ne répond à aucun besoin exprimé par le prospect…",
+ "Je le garde pour moi.",
+ ["Je le place quand même : on ne sait jamais ce qui peut toucher.","Je le mets en premier pour faire naître un besoin.","Je le réserve pour le mail de relance du lendemain."],
+ "Règle n° 4 : ne présenter que les facettes qui répondent à ce qui a été recueilli, et ne pas faire converger toutes les réponses vers le même argumentaire.","rep"],
+
+/* ---------- L'ENTONNOIR ---------- */
+["ent","Qu'est-ce qu'une découverte « en entonnoir » ?",
+ "Chaque question découle de la réponse d'avant, de plus en plus précise.",
+ ["Une liste fixe de questions, posées toujours dans le même ordre.","Des questions larges, valables pour n'importe quel type de client.","Commencer par le budget pour écarter tout de suite les petits clients."],
+ "Règle n° 2 de Repère : des questions adaptées au secteur, à l'installation et au besoin exprimé.","rep"],
+["ent","Le client manque de suivi. Dans quel ordre approfondir ?",
+ "Quoi suivre, ce qui empêche de comparer, puis le rythme utile.",
+ ["Le prix, puis la date d'intervention, puis la signature.","Le rythme, puis le nombre de cuves, puis le budget annuel.","Ce qui empêche de comparer, puis directement l'offre Carnet."],
+ "Dans Repère : [suiviQuoi] → [suiviObstacle] → [suiviRythme], puis la fin « suivi ».","rep"],
+["ent","« On regarde depuis le trou d'homme, avec une lampe. » Quelle relance ?",
+ "« Qu'est-ce que vous voyez bien, et qu'est-ce qui vous échappe ? »",
+ ["« Une lampe ne suffit pas : mon drone a 13 000 lumens. »","« Je peux venir vous montrer ça vendredi prochain ? »","« Vous savez que ce n'est pas vraiment une inspection ? »"],
+ "C'est le client qui décrit le manque, pas moi. Il nommera lui-même les zones non vues (haut des parois, toit…).","rep"],
+["ent","À quoi sert la question « Qu'est-ce qui vous empêche aujourd'hui de comparer d'une fois à l'autre ? »",
+ "À identifier l'obstacle réel à la comparaison.",
+ ["À lui faire admettre que sa méthode ne vaut rien.","À vérifier qu'il a le budget pour un suivi annuel.","À savoir s'il a déjà fait appel à un drone."],
+ "Réponses typiques : photos jamais prises au même endroit, jamais la même personne, rien d'archivé. L'obstacle nommé dit quelle facette présenter.","rep"],
+["ent","Pourquoi demander « Une fois que vous l'aurez vu, à qui faudra-t-il le montrer ? »",
+ "Pour savoir qui décide, et sous quelle forme.",
+ ["Pour obtenir les coordonnées de son assureur.","Pour savoir à qui adresser la facture ensuite.","Pour vérifier qu'il pourra ouvrir des vidéos 4K."],
+ "Si c'est pour lui, le direct suffit souvent. Si c'est pour le conseil d'administration ou l'applicateur, un document situé devient utile.","rep"],
+["ent","« Regarder en direct, recevoir les vidéos, ou un document qui situe chaque point ? » Cette question sert à…",
+ "Choisir avec lui entre offre classique et rapport détaillé.",
+ ["Lui vendre le rapport détaillé dans tous les cas.","Savoir s'il dispose d'une bonne connexion internet.","Préparer le calcul du devis et de la TVA."],
+ "C'est le client qui choisit son niveau de livrable. Beaucoup d'exploitants agricoles ne veulent que les images.","rep"],
+["ent","« Quelqu'un descend dedans pendant les vidanges. » Quelle relance ?",
+ "« Concrètement : qui descend, avec quoi, et combien de temps ? »",
+ ["« C'est dangereux, il y a des accidents chaque année. »","« Mon drone évite ça. Je vous prépare un devis ? »","« Vous avez une procédure écrite pour ça, j'espère ? »"],
+ "But : mesurer le temps mobilisé et la façon dont la sécurité est gérée, sans juger. Relances : combien de cuves à chaque fois ? qui reste dehors ?","rep"],
+["ent","Pourquoi demander « Combien de fois par an faites-vous venir quelqu'un, et qu'est-ce que ça mobilise ? »",
+ "Pour qu'il chiffre lui-même ce que lui coûte sa pratique.",
+ ["Pour lui annoncer ensuite que je coûte deux fois moins.","Pour connaître le nom de son prestataire actuel.","Pour remplir le questionnaire d'accès avant de partir."],
+ "Je n'avance aucun chiffre moi-même. C'est son chiffre qui servira de base à la comparaison.","rep"],
+["ent","« Plus personne n'a vraiment envie d'y aller. » Quelle relance ?",
+ "« Qu'est-ce qui les fait hésiter ? »",
+ ["« C'est normal, le CO₂ fait des morts tous les ans. »","« Avec moi, plus personne n'ira jamais dedans. »","« Il faudrait peut-être mieux les former ? »"],
+ "Je laisse le client nommer le risque avec ses mots (le gaz au fond, l'échelle, un accident chez un voisin). Je ne dramatise pas à sa place.","rep"],
+["ent","À quoi sert « La dernière fois que c'est arrivé, comment l'avez-vous découvert, et qu'est-ce que ça a entraîné ? »",
+ "À obtenir un fait vécu, sans l'amplifier.",
+ ["À lui faire peur avec ce qui aurait pu arriver.","À savoir si son assureur l'a bien indemnisé.","À remplir la rubrique « historique » du devis."],
+ "Un fait réel, daté, avec ses conséquences, vaut mieux que dix arguments. S'il répond « rien de grave, on a réglé ça vite », je l'accepte.","rep"],
+["ent","Laquelle de ces questions est trop générique ?",
+ "« Quels sont vos besoins en matière d'inspection ? »",
+ ["« Vos cuves béton, vous les gardez revêtues ou tartrées ? »","« Vos rosés sont mis quand, et quelles cuves se libèrent ? »","« Votre prochain arrêt, c'est quand, et il dure combien ? »"],
+ "Une question qu'on pourrait poser partout n'apprend rien et ne montre pas que je connais son métier.","rep"],
+["ent","« Ces zones que vous ne voyez pas, lesquelles vous importent le plus ? » Quelle relance la complète ?",
+ "« Sur combien de cuves ? Laquelle vous pose le plus question ? »",
+ ["« Je les filme toutes, c'est compris dans le forfait. »","« Et pour ça, vous aviez prévu quel budget ? »","« Vous voudrez le rapport détaillé, je suppose ? »"],
+ "On précise installation par installation. Commencer par la cuve qui lui pose le plus question est souvent la bonne porte d'entrée.","rep"],
+["ent","À quel moment de l'échange présenter l'offre ?",
+ "Une fois la découverte terminée.",
+ ["Dès que le prospect cite un premier problème.","Au tout début, pour qu'il sache pourquoi j'appelle.","Jamais à l'oral : uniquement par mail après l'appel."],
+ "Règle n° 5 : aller au bout de la découverte, puis construire l'argumentaire sur ce qui a été recueilli.","rep"],
+
+/* ---------- MISES EN SITUATION ---------- */
+["sit","Responsable qualité d'une PME agroalimentaire : « Nos cuves sont lavées en NEP. » Quelle relance ?",
+ "« Avec la NEP, qui voit encore l'intérieur, et quand ? »",
+ ["« La NEP laisse toujours du biofilm, vous le savez ? »","« Avec moi, je vous garantis zéro rappel de produit. »","« Parfait, alors vous n'avez besoin de rien d'autre. »"],
+ "Une cuve en NEP n'est presque jamais vue à l'œil. Je le fais constater par une question, sans affirmation ni promesse.","cult"],
+["sit","Fabricant de cuves : quelle question de départ ?",
+ "« Avant livraison, comment votre client voit-il l'intérieur de sa cuve ? »",
+ ["« Vos soudures, vous les faites vraiment contrôler ? »","« Vous voulez que je vérifie votre travail chez vos clients ? »","« Vous avez beaucoup de réclamations après livraison ? »"],
+ "Je pars de sa pratique. Les autres questions le placent en accusé : il doit voir en moi un allié, pas un juge.","rep"],
+["sit","« C'est fait quand le bureau de contrôle passe. » Quelle relance ?",
+ "« Il porte sur quoi, ce passage, et que vous remet-on ? »",
+ ["« Je peux faire la même chose pour moins cher. »","« Les bureaux de contrôle ne regardent jamais l'intérieur. »","« Alors vous n'avez sans doute pas besoin de moi. »"],
+ "Je cherche à savoir si l'intérieur est vraiment vu et ce que le client garde comme trace. Je ne remplace aucun contrôle.","rep"],
+["sit","« C'est réglementaire, il faut que ce soit lui. » Que répondez-vous ?",
+ "« Bien sûr. Avant son passage, ça vous aiderait de savoir ce qu'il verra ? »",
+ ["« Pas forcément, mon drone voit exactement la même chose. »","« La réglementation va évoluer, bientôt ce sera possible. »","« Vous pouvez faire les deux, je suis bien moins cher. »"],
+ "Je reste à ma place : ni requalification, ni contrôle obligatoire. Je peux seulement aider à préparer.","rep"],
+["sit","« L'applicateur me dit ce qu'il faut faire et je lui fais confiance. » Quelle relance ?",
+ "« Qu'est-ce qui vous aiderait à décider sereinement ? »",
+ ["« Méfiez-vous, il a intérêt à vous vendre des travaux. »","« Mes images vous diront s'il a raison ou pas. »","« Vous devriez quand même demander trois devis. »"],
+ "Le besoin de voir avant de décider doit venir du client. Je ne mets jamais en doute son prestataire, qui peut devenir mon apporteur.","rep"],
+["sit","Applicateur de revêtement, apporteur potentiel : quelle question de départ ?",
+ "« Avant de chiffrer, comment voyez-vous l'intérieur de la cuve ? »",
+ ["« Quelle commission me versez-vous par client apporté ? »","« Vos revêtements tiennent combien d'années en moyenne ? »","« Je pourrais vérifier vos chantiers une fois terminés ? »"],
+ "Son problème : chiffrer et garantir un travail sur une surface qu'il n'a pas pu voir de près. Il me le décrira lui-même.","rep"],
+["sit","Responsable maintenance d'un site industriel : quelle question montre que je connais son monde ?",
+ "« Votre prochain arrêt, c'est quand, et il dure combien ? »",
+ ["« Vous avez souvent des pannes sur vos installations ? »","« Votre GMAO, c'est quel logiciel exactement ? »","« Vous pourriez arrêter la production une journée ? »"],
+ "Tout se joue pendant les arrêts techniques, planifiés des mois à l'avance. Je m'insère dans un arrêt, je n'en crée pas.","cult"],
+["sit","« Il descend avec l'échelle, on a l'habitude. » Quelle relance ?",
+ "« S'il n'était pas là, quelqu'un saurait où regarder ? »",
+ ["« C'est très dangereux, vous prenez un gros risque. »","« C'est l'habitude qui cause la plupart des accidents. »","« Très bien. Parlons de mes tarifs, alors. »"],
+ "Je teste la dépendance à une personne, sans dramatiser. S'il part bientôt à la retraite, un besoin de transmission peut apparaître.","rep"],
+["sit","« On a des photos, mais on ne les retrouve jamais l'année suivante. » Quel besoin ce signal indique-t-il ?",
+ "Le suivi d'une fois à l'autre.",
+ ["La sécurité des équipes.","Le temps mobilisé.","Aucun besoin particulier."],
+ "Dans Repère, cette réponse mène à [suiviObstacle] avec le signal « suivi ». Facette à présenter : même parcours chaque année, images datées et rangées.","rep"],
+["sit","À la question sur le temps mobilisé, il répond : « Nulle part, on s'organise. » Que faites-vous ?",
+ "J'accepte et je laisse tomber l'argument du temps.",
+ ["Je lui montre qu'il perd du temps sans le savoir.","Je calcule devant lui le coût horaire de ses cavistes.","Je passe directement au prix pour conclure."],
+ "Dans Repère, cette réponse mène à la fin « pas de besoin ». Forcer un argument que le client vient d'écarter fait perdre la confiance.","rep"],
+["sit","Chauffagiste : quelle question lui fait chiffrer son coût actuel ?",
+ "« Pour voir le foyer, vous devez ouvrir quoi, et en combien de temps ? »",
+ ["« Vos chaudières sont-elles en bon état, à votre avis ? »","« Vous ramonez vos installations tous les combien ? »","« Ça vous intéresserait que je regarde le côté eau ? »"],
+ "Ouvrir une boîte à fumées ou une porte de foyer prend des heures. S'il me le décrit, il voit seul l'intérêt de regarder avant de démonter.","cult"],
+["sit","Vigneron d'un domaine familial qui veut juste voir ses cuves. Que proposez-vous d'abord ?",
+ "L'offre classique : on regarde ensemble.",
+ ["Le rapport détaillé, plus professionnel.","Le Carnet de suivi sur trois ans.","Rien tant qu'il n'a pas de problème."],
+ "Proposer un rapport détaillé à quelqu'un qui veut juste voir, c'est une gaffe de nouveau venu. Je lui laisse les images ; le rapport reste une option.","cult"],
+["sit","Directeur d'une cave coopérative : « Ça passe en conseil, ce genre de dépense. » Quelle phrase utile ?",
+ "« C'est utile que je vienne le présenter, ou vous préférez le faire ? »",
+ ["« Je viendrai au prochain conseil, donnez-moi la date. »","« Vous pouvez décider seul, c'est une petite somme. »","« Le conseil, c'est long. On peut signer aujourd'hui ? »"],
+ "Je ne m'invite pas au conseil sans le demander. Je fournis au président une page simple qu'il peut lire au conseil.","cult"],
+["sit","Responsable HSE d'un site industriel : quel angle lui parle ?",
+ "Moins d'entrées humaines en espace confiné.",
+ ["Le prix le plus bas du marché local.","La qualité 4K des vidéos livrées.","Mon expérience passée dans l'assurance."],
+ "Le HSE valide les plans de prévention et les entreprises extérieures. Il est souvent mon allié.","cult"],
+["sit","Gérant d'une PME de maintenance : quelle proposition lui parle ?",
+ "M'intégrer à son offre, en le disant au client.",
+ ["Le remplacer chez une partie de ses clients.","Lui facturer les images de ses propres chantiers.","Contrôler la qualité de ses interventions."],
+ "Il cherche à vendre plus de services et à se différencier. Je peux aussi lui renvoyer les travaux que je repère. Le partenariat reste toujours annoncé au client final.","cult"],
+
+/* ---------- L'OFFRE APRÈS LA DÉCOUVERTE ---------- */
+["off","Besoin dominant : manque de suivi. Quelle facette du métier présenter ?",
+ "Le même parcours chaque année, zone par zone.",
+ ["Une journée groupée sur plusieurs installations.","Le fait que personne n'entre plus dans la cuve.","Un avis sur l'évolution de l'état de la cuve."],
+ "Fin « suivi » : observations renouvelées et historique, même zone montrée côte à côte. Livrable : rapport détaillé et, s'il le souhaite, Carnet sur 1 ou 3 ans. Jamais d'avis sur l'évolution.","rep"],
+["off","Besoin dominant : manque de visibilité. Quelle facette présenter ?",
+ "Des prises de vues adaptées, suivies en direct.",
+ ["Un diagnostic complet de chaque cuve.","Une comparaison d'une année sur l'autre.","Une journée groupée sur tout le site."],
+ "Il regarde l'écran, dit « revenez là », reçoit les images rangées et la liste des zones non vues. On peut commencer par la cuve qui lui pose le plus question.","rep"],
+["off","Le prospect devra montrer ce qu'il a vu à son conseil, et il lui faut un document. Que proposez-vous ?",
+ "Offre classique + option rapport détaillé.",
+ ["L'offre classique seule.","Un rapport signé qui conclut sur l'état.","Le Carnet de suivi sur trois ans."],
+ "Fin « dossier » : un relevé qui décrit chaque observation avec les mêmes mots et la situe, avec sa photo. Je ne juge pas.","rep"],
+["off","Besoin dominant : temps mobilisé. Quelle facette présenter ?",
+ "Une date fixée tôt, plusieurs installations le même jour.",
+ ["Une intervention en urgence dès qu'il appelle.","Un rapport plus court, livré le jour même.","Une remise sur le prix pour compenser son temps."],
+ "Fin « temps ». Le temps gagné reste à établir avec lui, en comparant avec ce qu'il mobilise aujourd'hui.","rep"],
+["off","Besoin dominant : sécurité des équipes. Quelle promesse est juste ?",
+ "« Pour regarder, vos équipes n'auront plus à descendre. »",
+ ["« Plus personne n'entrera jamais dans vos cuves. »","« Vous ne risquez plus aucun accident en cuve. »","« Vous serez en règle avec l'inspection du travail. »"],
+ "Ses équipes interviendront toujours pour les travaux. Promesse juste : pour regarder, personne n'entre, ni ses équipes ni moi.","rep"],
+["off","Qu'est-ce que l'offre classique ?",
+ "Le direct, puis les vidéos et photos rangées par installation.",
+ ["Un rapport complet avec l'état de chaque cuve.","Le visionnage en direct seulement, sans fichiers.","Les vidéos brutes, sans visionnage avec le client."],
+ "Fichiers datés, zones non vues signalées. L'option rapport détaillé ajoute chaque observation décrite et située (paroi, hauteur, repère), avec sa photo.","dire"],
+["off","En 2027, quelle suite proposer à un prospect intéressé ?",
+ "Une lettre d'intention sans engagement.",
+ ["Un devis signé avec un acompte.","Une première mission test gratuite.","Un contrat-cadre sur trois ans."],
+ "En 2027, la société n'existe pas encore. Les lettres d'intention préparent le jour J avec Abeille. À partir de 2028 : une date et un devis.","rep"],
+["off","Quand donner un prix ?",
+ "En fin d'échange.",
+ ["Dès le pitch, par transparence.","Jamais à l'oral, seulement par écrit.","Seulement s'il insiste plusieurs fois."],
+ "Le prix lisible et forfaitaire est un argument, à n'utiliser qu'après la découverte.","rep"],
+["off","Tarif agricole 2028 de l'offre classique ?",
+ "400 € + 120 à 160 € par cuve, minimum 1 000 €",
+ ["600 € + 160 € par unité de vol, minimum 1 300 €","300 € + 90 € par cuve, minimum 450 €","1 700 € la journée, quel que soit le nombre de cuves"],
+ "600 € + 160 € par unité, minimum 1 300 €, c'est le tarif industriel. 90 € par cuve, minimum 450 €, c'est l'option rapport détaillé.","rep"],
+["off","Combien coûte l'option rapport détaillé ?",
+ "90 € par cuve ou unité, minimum 450 €",
+ ["Rien : elle est toujours incluse","50 % du prix de l'intervention","150 € par rapport, sans minimum"],
+ "C'est une option : il peut prendre les vidéos d'abord et demander le relevé seulement sur les cuves qui lui posent question.","rep"],
+["off","Tarif industriel 2028 ?",
+ "600 € + 160 € par unité de vol, minimum 1 300 €",
+ ["400 € + 120 à 160 € par cuve, minimum 1 000 €","600 € + 160 € par unité, minimum 1 100 €","Sur devis uniquement, sans grille publiée"],
+ "Relevé le 3 novembre : minimum 1 300 € (au lieu de 1 100) et foyer de chaudière compté 10 unités.","rep"],
+["off","Le Carnet de suivi, c'est…",
+ "Un suivi facultatif, même parcours chaque année.",
+ ["Un abonnement obligatoire pour obtenir le rapport.","Le carnet d'entretien que je tiens pour le client.","Un avis annuel sur l'état de chaque cuve."],
+ "Avec une remise. Le suivi est possible, jamais imposé. À « je ne veux pas m'engager » : « On fait un premier passage, et vous décidez ensuite. »","rep"],
+["off","Avant de quitter un prospect, quels gestes faire ?",
+ "Mesurer une ouverture, demander qui s'occupe des cuves.",
+ ["Lui faire signer un bon de commande de principe.","Lui laisser le drone quelques jours en démonstration.","Lui envoyer un rapport type par mail le soir même."],
+ "Et laisser le questionnaire d'accès. Ces gestes préparent la mission (accès ≥ 40 cm) et ouvrent sur les apporteurs.","rep"],
+["off","Sous quel délai le client reçoit-il ses fichiers ?",
+ "Sous 3 jours ouvrés",
+ ["Le jour même, obligatoirement","Sous un mois","Seulement avec le rapport détaillé"],
+ "Argument « organisation » de Repère : date calée sur les vidanges ou les arrêts, plusieurs installations dans la journée, fichiers sous 3 jours ouvrés.","rep"],
+["off","Un apporteur (applicateur, chaudronnier) est intéressé. Que proposer ?",
+ "Un test sur un de ses chantiers.",
+ ["Une commission sur chaque mission.","L'exclusivité sur mon secteur.","De signer ses PV de réception."],
+ "Images avant devis et après travaux. L'intérêt pour lui reste à vérifier sur un premier chantier. Le partenariat est toujours annoncé au client final.","rep"],
+
+/* ---------- OBJECTIONS ---------- */
+["obj","« C'est grave, ce que vous voyez ? » Que répondez-vous ?",
+ "« Ce n'est pas mon métier de le dire. Je vous montre où c'est et sa taille. »",
+ ["« Rassurez-vous, vu d'ici ça m'a l'air vraiment superficiel. »","« À votre place, je ferais refaire le revêtement avant l'été. »","« Difficile à dire, mais à mon avis ça peut tenir quelques années. »"],
+ "Toute réponse sur la gravité est un avis. Réponse type complète : « … et vous pouvez le montrer à votre applicateur ou à votre fabricant. »","dire"],
+["obj","Le client insiste, sur un ton rassurant : « Dites-moi juste que ce n'est rien. »",
+ "Je ne cède pas : rassurer, c'est déjà un avis.",
+ ["Je le rassure, puisque ça n'a vraiment l'air de rien.","Je dis « a priori rien », sans l'écrire dans le rapport.","Je donne mon avis en précisant qu'il est officieux."],
+ "Ce qui engage ma responsabilité, ce sont les mots que je dis autant que ceux que j'écris.","dire"],
+["obj","« Un drone dans une cuve inox, ça ne tient pas en place. »",
+ "« Un drone GPS, non. Le mien se repère avec trois caméras. »",
+ ["« Vous avez raison, c'est pour ça que je ne fais que le béton. »","« Si, aujourd'hui tous les drones tiennent en place. »","« Si c'est flou, on recommencera, ce n'est pas grave. »"],
+ "Le Stereo 3 a une stabilisation optique à trois caméras, sans GPS, et tient sa place même en inox. Ajouter : « Je peux vous montrer une vidéo. »","rep"],
+["obj","« Mon prestataire le fait déjà. »",
+ "« Je ne prends la place de personne. Il peut même recevoir mes images. »",
+ ["« Je le ferai mieux que lui, et moins cher. »","« Il voit vraiment tout ? Permettez-moi d'en douter. »","« Dans ce cas, je ne vais pas vous déranger plus. »"],
+ "Il peut recevoir les images avant de se déplacer. Je ne dénigre jamais un prestataire : c'est un apporteur potentiel.","rep"],
+["obj","« Vous n'êtes pas certifié, ça ne vaudra rien. »",
+ "« Je ne remplace aucun contrôle. Je vous apporte un relevé daté et situé. »",
+ ["« Je suis inspecteur certifié, ne vous inquiétez pas pour ça. »","« La certification ne sert à rien dans ce métier, croyez-moi. »","« Je serai certifié l'an prochain, ça revient au même. »"],
+ "Un relevé de ce qui était visible ; c'est à lui de voir comment l'utiliser. Sans COFREND, je ne me présente jamais comme inspecteur certifié.","rep"],
+["obj","« Ça me dira quand refaire ? »",
+ "« Non. Ça montre si une zone paraît plus grande ou plus petite. »",
+ ["« Oui, à partir de la deuxième année je pourrai vous le dire. »","« Oui, je vous indiquerai une durée de vie restante. »","« Oui, à condition de prendre le rapport détaillé. »"],
+ "« La décision reste à vous et à votre spécialiste, mais avec deux images au lieu d'une. » Une durée de vie ou un calendrier de travaux, c'est un jugement.","rep"],
+["obj","« Vous êtes nouveau, vous avez des références ? »",
+ "« Je démarre. Je vous propose de voir le drone voler avant de décider. »",
+ ["« J'ai déjà fait des dizaines de caves dans la région. »","« Mes références sont confidentielles, je ne peux rien dire. »","« Le fabricant du drone est connu : c'est lui ma référence. »"],
+ "L'honnêteté, puis un petit pas concret : la démonstration.","rep"],
+["obj","« Seulement le vendredi ? »",
+ "« Oui, des dates fixées tôt : vous savez quand je viens. »",
+ ["« Pour vous, je peux m'arranger pour venir un mardi. »","« Oui, je suis salarié ailleurs le reste de la semaine. »","« En cas d'urgence, je viens n'importe quel jour. »"],
+ "« Je ne fais pas d'urgence. » Le vendredi est présenté comme un atout d'organisation. Je ne parle pas d'Abeille : « mon activité drone est indépendante ».","rep"],
+["obj","« Et si le drone reste coincé dedans ? »",
+ "« Il est en cage. On le récupère depuis l'ouverture. »",
+ ["« Je descends le chercher, j'ai l'habitude. »","« Ça n'arrive jamais avec ce modèle. »","« Un de vos gars descendra le chercher. »"],
+ "La cage touche les parois sans les abîmer. Je ne rentre jamais le chercher : depuis l'ouverture, ou quand ses équipes y entrent normalement.","rep"],
+["obj","« Votre drone passe par où ? »",
+ "« Il faut au moins 40 cm. On peut mesurer maintenant. »",
+ ["« Il passe partout, il est vraiment tout petit. »","« Il faut ouvrir le toit de la cuve pour lui. »","« Par la vanne de fond, si elle est démontée. »"],
+ "45 cm, c'est confortable. Le Stereo 3 mesure 34 × 33 × 15 cm cage comprise, et la cage est obligatoire.","rep"],
+["obj","« Je n'ai pas le temps de vider pour vous. »",
+ "« Je viens le jour où elles sont vides de toute façon. »",
+ ["« Pas de souci, je peux voler dans une cuve pleine. »","« Il faudra bien trouver le temps à un moment. »","« Videz-en une seule, ce sera déjà suffisant. »"],
+ "Je m'insère dans son calendrier (vidanges, arrêts), je n'en crée pas. En cave de rosé : de juin à mi-août.","rep"],
+["obj","« On y descend depuis toujours, sans problème. »",
+ "« Je vous crois. J'évite juste qu'ils descendent pour regarder. »",
+ ["« Jusqu'au jour où il y aura un accident, malheureusement. »","« Descendre sans détecteur, vous savez que c'est interdit ? »","« Vous avez surtout eu de la chance jusqu'ici. »"],
+ "« Je ne remplace pas le savoir-faire de vos équipes. » Faire peur ou juger braque l'interlocuteur.","rep"],
+["obj","Un acheteur : « Il me faut trois devis. »",
+ "Si je suis seul sur ce métier dans la région, je le dis calmement.",
+ ["Je lui trouve deux devis concurrents arrangés.","Je baisse mon prix de 20 % pour être sûr de passer.","J'abandonne : je ne gagnerai pas contre des gros."],
+ "Les trois devis sont un réflexe d'acheteur ou de collectivité. Je l'aide à remplir sa procédure, sans m'affoler.","cult"],
+["obj","« Je ne veux pas m'engager sur plusieurs années. »",
+ "« C'est facultatif : un premier passage, puis vous décidez. »",
+ ["« Sans engagement, le prix est plus élevé. »","« Le Carnet est nécessaire pour avoir le rapport. »","« L'engagement minimum est de trois ans. »"],
+ "Le suivi annuel est possible, jamais imposé. La mission vaut autant pour le client ponctuel que régulier.","rep"],
+["obj","« Le document, c'est en plus ? »",
+ "« Oui, en option, et seulement sur les cuves que vous voulez. »",
+ ["« Non, c'est inclus, je vous l'offre. »","« Oui, et il est obligatoire avec les vidéos. »","« Oui, sans lui les vidéos ne servent à rien. »"],
+ "Il peut prendre les vidéos d'abord et demander le relevé sur les cuves qui lui posent question.","rep"],
+
+/* ---------- PITCH ET PREMIER RENDEZ-VOUS ---------- */
+["pit","Combien de temps dure mon pitch ?",
+ "Environ 30 secondes",
+ ["Environ 2 minutes","5 minutes avec la vidéo","Le temps de tout expliquer"],
+ "Format court, facile à répéter, au téléphone comme en face-à-face. Repère propose un chrono de 30 s.","rep"],
+["pit","Comment se termine mon pitch ?",
+ "Par une question de découverte",
+ ["Par mon prix d'appel","Par mes trois arguments forts","Par une demande de rendez-vous ferme"],
+ "Exemple : « … aujourd'hui, comment vous observez l'intérieur de vos cuves, et à quel moment ? »","rep"],
+["pit","Quel pitch téléphone respecte les règles ?",
+ "« Je filme l'intérieur des cuves par drone, sans que personne n'y entre. Vous, aujourd'hui, comment observez-vous l'intérieur des vôtres ? »",
+ ["« Je fais le diagnostic de vos cuves par drone, deux fois moins cher qu'un cordiste. Je passe quand, la semaine prochaine ? »","« Je suis inspecteur certifié et je contrôle les cuves de toute la région. Vous avez un moment pour en parler ? »","« Vos cuves ont sûrement de la corrosion que vous ne voyez pas. Je peux vous le prouver en une heure de vol. »"],
+ "Les autres emploient « diagnostic », « contrôle » ou « corrosion », se disent certifiées, ou affirment un gain avant la découverte.","rep"],
+["pit","Dans quel ordre se déroule le premier rendez-vous de dix minutes ?",
+ "Son activité, sa façon de faire, sa contrainte, ma réponse, un petit pas",
+ ["Ma réponse, son activité, sa contrainte, sa façon de faire, un petit pas","Mon drone, mes tarifs, mes références, sa contrainte, sa signature","Sa contrainte, mon prix, sa façon de faire, ma réponse, un petit pas"],
+ "Environ 3 min sur son activité, 2 sur sa façon de faire, 2 sur sa contrainte reformulée, 2 pour ma réponse, 1 pour le petit pas.","cult"],
+["pit","Qu'est-ce que le « petit pas » de fin de rendez-vous ?",
+ "Une démonstration ou une date dans sa fenêtre.",
+ ["Un contrat annuel signé sur place.","Un acompte de 30 % pour réserver.","Sa promesse de me recommander à ses voisins."],
+ "Une cuve, une démonstration, une date : jamais un engagement lourd. On repart aussi avec le nom de son chaudronnier, de son applicateur et de son chauffagiste.","cult"],
+["pit","Comment se présenter dans un chai ?",
+ "Sans parfum, en tenue de terrain propre.",
+ ["En costume-cravate, pour faire sérieux.","Avec le drone sorti, pour impressionner.","Avec une bouteille offerte, pour créer du lien."],
+ "Les odeurs (parfum, cigarette) gênent la dégustation. Chaussures de sécurité dans la voiture.","cult"],
+["pit","Quelle phrase dire à un responsable maintenance ?",
+ "« Je me mets dans votre arrêt, je ne vous en demande pas un. »",
+ ["« Il faudra arrêter la ligne une journée pour moi. »","« Je peux venir quand vous voulez, même en production. »","« Je vais vous dire quelles machines remplacer en priorité. »"],
+ "Ce qu'il refuse avant tout : un arrêt qui déborde. Je donne une durée réaliste, avec une marge, et je la tiens.","cult"],
+["pit","Quelle phrase dire à un responsable qualité ?",
+ "« Vous gardez des images datées et rangées par cuve. »",
+ ["« Avec moi, votre audit IFS est assuré. »","« Je vous certifie que vos cuves sont conformes. »","« Mes images remplacent votre plan de nettoyage. »"],
+ "Les images datées sont une trace de surveillance utile à ses dossiers et à son audit. Je ne promets jamais un résultat d'audit ni une conformité.","cult"],
+["pit","Quelle phrase dire à un chauffagiste ou un chaudronnier ?",
+ "« Je vous montre où regarder avant que vous démontiez. »",
+ ["« Je vais vous dire si votre installation est bien faite. »","« Avec le drone, votre visite ne sera plus nécessaire. »","« Je contrôle vos chantiers pour le compte du client. »"],
+ "« Je ne remplace pas votre expertise. » Il reste l'expert, je lui fais gagner du temps.","cult"],
+["pit","Un client du drone vous demande si vous travaillez pour Abeille. Que dites-vous ?",
+ "« Mon activité drone est indépendante. »",
+ ["« Oui, je suis inspecteur chez Abeille. »","« Oui, et je peux vous avoir un bon tarif. »","« Je ne peux pas vous en parler. »"],
+ "Je ne dis pas « je travaille pour Abeille » aux clients du drone. Je peux présenter Abeille à ceux qui le souhaitent, sans rien vendre.","dire"],
+["pit","Avant chaque rendez-vous, que relire ?",
+ "Le chapitre de son métier et le calendrier croisé.",
+ ["Mes CGV et la fiche technique du Stereo 3.","Mon business plan et mes prévisions.","Rien : il vaut mieux rester naturel."],
+ "Plus la check-list du premier rendez-vous : cinq minutes suffisent. Préparer trois questions dans sa langue et savoir à qui je parle : celui qui a le besoin, ou celui qui signe.","cult"],
+["pit","Sur mon passé dans l'assurance, quelle phrase est juste ?",
+ "« Je sais ce qu'un assureur regarde. »",
+ ["« Je peux vous obtenir une baisse de prime. »","« Mes images seront acceptées par votre assureur. »","« Je fais aussi les visites après sinistre. »"],
+ "« J'ai passé des années dans l'assurance. » Je m'en sers pour comprendre le client, jamais pour vendre de l'assurance ni promettre un effet sur son contrat.","cult"],
+
+/* ---------- LES MOTS DU CONSTAT ---------- */
+["mot","Au lieu de « corrosion » ou « rouille », je dis…",
+ "« Zone de couleur orangée »",
+ ["« Oxydation légère »","« Début de corrosion »","« Rouille superficielle »"],
+ "Ou « brune ». Nommer la corrosion, c'est donner une cause. Je décris ce que l'image montre : une couleur, une position, une taille.","dire"],
+["mot","Au lieu de « fissure », je dis…",
+ "« Ligne visible »",
+ ["« Microfissure »","« Fissure superficielle »","« Faïençage »"],
+ "Ou « trait sombre ». Même « superficielle », une fissure reste une interprétation.","dire"],
+["mot","Au lieu de « tartre », je dis…",
+ "« Dépôt blanchâtre »",
+ ["« Tartre normal »","« Entartrage »","« Dépôt calcaire »"],
+ "Ou « dur d'aspect ». Je décris l'aspect, pas la nature chimique.","dire"],
+["mot","Au lieu de « défaut » ou « anomalie », je dis…",
+ "« Observation »",
+ ["« Désordre »","« Non-conformité »","« Point faible »"],
+ "Le mot de base de tous mes relevés : observation n° 3, paroi nord…","dire"],
+["mot","Aucune observation dans une cuve. Que j'écris ?",
+ "« Aucune observation sur les zones filmées. »",
+ ["« Cuve saine, rien à signaler. »","« RAS sur l'ensemble de la cuve. »","« Bon état général constaté. »"],
+ "« Saine », « RAS », « OK », « bon état » sont des jugements. L'absence d'observation ne signifie pas l'absence de défaut.","dire"],
+["mot","Suivi annuel : une ligne paraît plus longue que l'an dernier. Que j'écris ?",
+ "« La ligne paraît plus longue sur l'image. »",
+ ["« La fissure s'est aggravée depuis l'an dernier. »","« Évolution défavorable de la ligne observée. »","« Dégradation progressive, à surveiller. »"],
+ "Formule complète : « … sur l'image de cette année ». Je compare des images, pas l'état de l'ouvrage.","dire"],
+["mot","Le client demande s'il faut refaire le revêtement. Que dites-vous ?",
+ "« Vous pouvez faire examiner la zone par un spécialiste. »",
+ ["« Oui, il faut le refaire avant les vendanges. »","« Pas tout de suite, mais d'ici deux ans. »","« Un rebouchage localisé devrait suffire. »"],
+ "« … si vous le souhaitez. » Quels travaux faire, et quand : jamais. Conseiller en termes généraux de consulter un spécialiste, oui.","dire"],
+["mot","Au lieu de « à surveiller dans 6 mois », je dis…",
+ "« La zone pourra être refilmée au prochain passage. »",
+ ["« Revenez me voir en mai pour un contrôle. »","« Une surveillance semestrielle est conseillée. »","« Pas urgent, mais à revoir d'ici un an. »"],
+ "Une échéance de surveillance est un avis sur l'évolution.","dire"],
+["mot","Comment parler d'une taille ?",
+ "« Environ 30 cm, estimation visuelle »",
+ ["« Mesurée à 30 cm »","« 30,4 cm exactement »","« Assez grande, environ un tiers de la paroi »"],
+ "Avec une mire ou un repère connu. Je ne mesure pas : j'estime, et je le dis.","dire"],
+["mot","Au lieu d'« inspection complète » ou « 100 % de la cuve », je dis…",
+ "« Zones filmées ; zones non filmées listées »",
+ ["« Couverture totale garantie »","« Inspection intégrale de la cuve »","« Tout a été vu, du fond au toit »"],
+ "« Zones filmées selon le parcours de vol. » Je signale toujours ce que je n'ai pas pu filmer : zone cachée, reflets, dépôt, batterie.","dire"],
+["mot","Comment nommer ma prestation dans un devis ?",
+ "Relevé visuel descriptif",
+ ["Diagnostic visuel","Expertise par drone","Audit de cuverie"],
+ "Captation, relevé visuel, constat descriptif. « Diagnostic », « expertise », « contrôle », « audit » : interdits.","dire"],
+["mot","Qu'est-ce que le test de l'huissier ?",
+ "Un huissier pourrait-il écrire ma phrase en voyant l'image ?",
+ ["Faire relire chaque rapport par un huissier de justice.","Faire constater chaque mission par un huissier.","Garder toutes les images en cas de procès."],
+ "Si oui, je peux l'écrire. Si non, c'est un avis : je ne l'écris pas.","dire"],
+["mot","Quelle phrase passe le test de l'huissier ?",
+ "« Paroi nord, à 1,5 m du fond : zone orangée d'environ 30 × 10 cm. »",
+ ["« Paroi nord : corrosion superficielle, sans gravité apparente. »","« Paroi nord : revêtement en bon état général, RAS. »","« Paroi nord : début de décollement à traiter rapidement. »"],
+ "Position, aspect, taille estimée, avec photo et horodatage vidéo : c'est le modèle d'observation du rapport.","dire"],
+["mot","Au lieu de « étanche » ou « ça fuit », je dis…",
+ "« Trace d'écoulement visible »",
+ ["« Étanchéité douteuse »","« Fuite probable »","« Suintement anormal »"],
+ "Ou « zone humide visible ». Je ne dis jamais qu'une cuve est étanche ou ne l'est pas.","dire"],
+["mot","Sans COFREND, comment je me présente ?",
+ "Télépilote, opérateur de captation",
+ ["Inspecteur certifié","Contrôleur technique","Expert en cuves"],
+ "Même avec la COFREND VT niveau 1, je serais « opérateur certifié COFREND VT1 », pas diagnostiqueur.","dire"],
+["mot","Puis-je employer le mot « inspection » ?",
+ "Oui, si le devis précise « inspection visuelle descriptive ».",
+ ["Non, jamais, ni dans le nom ni dans les slogans.","Oui, partout, sans avoir à préciser quoi que ce soit.","Seulement une fois la COFREND niveau 2 obtenue."],
+ "Dans le nom de l'activité et les slogans validés, avec la précision dans le devis et le rapport. Slogan : « Inspecter l'intérieur de vos cuves, simplement. »","dire"],
+["mot","Pourquoi le slogan « Voir l'intérieur, sans y entrer » a-t-il été refusé ?",
+ "Il fait croire à des caméras fixes dans la cuve.",
+ ["Il est trop long pour une carte de visite.","Il ressemble au slogan d'un concurrent.","Il met trop l'accent sur la sécurité."],
+ "Remplacé par « Inspecter l'intérieur de vos cuves, simplement. » ou « L'inspection intérieure, en toute simplicité. »","dire"],
+["mot","Devant un chaudronnier, une coloration le long d'une soudure. Que dites-vous ?",
+ "« On voit une coloration le long du cordon, côté porte. »",
+ ["« La soudure a l'air mal faite à cet endroit. »","« La passivation a visiblement été ratée ici. »","« Il faudra sans doute reprendre ce cordon. »"],
+ "Je décris, le chaudronnier interprète.","cult"],
+["mot","Dans une usine agroalimentaire, au lieu de « saleté », je dis…",
+ "« Dépôts » ou « résidus »",
+ ["« Crasse »","« Biofilm »","« Contamination »"],
+ "Ou « encrassement ». Le RQ entend « saleté » comme « non-conformité ». « Biofilm » ou « contamination » seraient en plus des diagnostics.","cult"],
+["mot","Quelle phrase figure en tête et en pied de chaque rapport ?",
+ "« L'absence d'observation ne signifie pas l'absence de défaut. »",
+ ["« Les cuves inspectées sont déclarées conformes à l'usage. »","« Le prestataire garantit l'exhaustivité du relevé. »","« Les tailles indiquées sont mesurées au millimètre près. »"],
+ "La phrase de limite rappelle aussi : constat visuel descriptif, ni diagnostic, ni inspection réglementaire, tailles estimées.","dire"],
+["mot","Au téléphone : « Vous faites des diagnostics ? »",
+ "« Non. Je vous apporte les images et un relevé de ce qui est visible. »",
+ ["« Oui, un diagnostic visuel complet de chaque cuve. »","« Oui, mais sans engagement de ma part sur le résultat. »","« Ça dépend de l'option que vous choisissez. »"],
+ "Phrase type : « … que vous pourrez remettre à la personne qui s'occupe de vos cuves. » À faire valider par l'avocat avant usage.","dire"],
+
+/* ---------- CE QUE JE FAIS, CE QUE JE REFUSE ---------- */
+["lim","On vous demande la requalification d'un générateur de vapeur.",
+ "Je refuse : c'est réservé à un organisme habilité.",
+ ["J'accepte, avec le rapport détaillé en option.","J'accepte si le client signe une décharge.","J'accepte si j'ai la COFREND niveau 1."],
+ "Je ne remplace jamais une inspection réglementaire. Je peux préparer le travail d'un organisme en sous-traitance, si c'est lui qui interprète et signe.","dire"],
+["lim","On vous demande de mesurer l'épaisseur d'une tôle.",
+ "Je refuse.",
+ ["J'accepte : le drone a un capteur pour ça.","J'estime l'épaisseur à partir de l'image.","J'accepte, en posant une mire à côté."],
+ "Ni mesure d'épaisseur, ni contrôle de soudure, ni ultrasons, ni ressuage. L'épaisseur de tôle ne se voit jamais à l'image.","dire"],
+["lim","Silo à grains vidé et nettoyé : le client insiste.",
+ "Je refuse : il reste classé ATEX.",
+ ["J'accepte puisqu'il est vide.","J'accepte s'il est nettoyé depuis une semaine.","J'accepte avec un drone plus petit."],
+ "Les poussières déposées suffisent à maintenir le classement. Silo à grains = rouge au lancement. Zéro ATEX, sans exception.","insp"],
+["lim","Le site propose de « déclasser » sa zone ATEX pour la journée.",
+ "Je refuse, sans exception.",
+ ["J'accepte avec un document signé.","J'accepte si la ventilation tourne.","J'accepte pour une mission courte."],
+ "La règle de lancement : zéro ATEX, même si le site propose de déclasser. Je demande le zonage avant tout devis.","insp"],
+["lim","Un exploitant vous demande de filmer sa cuve après un dégât, pour son dossier d'assurance.",
+ "Je refuse.",
+ ["J'accepte, c'est même ma spécialité.","J'accepte si ce n'est pas un client d'Abeille.","J'accepte, mais sans faire de rapport."],
+ "Aucune visite après sinistre ni lien avec un dossier d'assurance : règle Abeille pendant les deux ans à 80 %.","dire"],
+["lim","Un client appelle mercredi pour une intervention urgente jeudi.",
+ "Je refuse : ni urgence, ni hors vendredi.",
+ ["J'accepte en posant un jour de congé.","J'accepte et je facture le double.","J'envoie un confrère contre commission."],
+ "Je n'interviens que le vendredi, à des dates fixées à l'avance.","dire"],
+["lim","Une tour aéroréfrigérante à filmer.",
+ "Je refuse : risque légionelle.",
+ ["J'accepte : c'est hors ATEX.","J'accepte avec un masque FFP3.","J'accepte si elle est à l'arrêt."],
+ "Les tours aéroréfrigérantes sont classées non inspectées.","dire"],
+["lim","Une charpente ancienne avec des flocages, sans repérage amiante.",
+ "Sans repérage amiante, je ne vole pas.",
+ ["Je vole en restant à 2 m des flocages.","Je vole avec un masque FFP2.","Je vole : le drone ne touche à rien."],
+ "Le souffle des hélices peut mettre des fibres en suspension. Je demande le DTA ou le repérage avant travaux.","dire"],
+["lim","Un bureau d'études vous demande des images pour préparer son diagnostic, qu'il signera.",
+ "J'accepte : c'est lui qui interprète et signe.",
+ ["Je refuse : c'est un diagnostic.","J'accepte, à condition de co-signer.","J'accepte et je rédige ses conclusions."],
+ "C'est même un bon segment « sur demande » : il interprète, moi je montre.","dire"],
+["lim","Un client vous tend un rapport rédigé par son fabricant et vous demande de le signer.",
+ "Je refuse de le signer.",
+ ["Je signe si je suis d'accord.","Je signe avec « lu et approuvé ».","Je signe pour un client régulier."],
+ "Je ne signe jamais une conclusion écrite par quelqu'un d'autre comme si elle venait de moi.","dire"],
+["lim","La COFREND est-elle obligatoire pour mon activité ?",
+ "Seulement si un client, une norme ou un contrat l'impose.",
+ ["Oui, dès la toute première mission, pour tous les clients.","Oui, pour toute cuve de plus de 300 hL de capacité.","Oui, mais uniquement pour les clients industriels."],
+ "Filmer et décrire l'intérieur d'une cuve n'est pas une profession réglementée, tant que je ne juge pas.","dire"],
+["lim","Avec la COFREND VT niveau 2, qu'est-ce qui deviendrait possible ?",
+ "Classer une indication selon une norme fournie par le client.",
+ ["Dire la cause d'une observation et les travaux à faire.","Remplacer l'organisme habilité pour les contrôles.","Déclarer une cuve saine dans un rapport signé."],
+ "Et signer le rapport de contrôle. Même au niveau 2 : ni cause, ni solidité, ni durée de vie, ni travaux, ni inspection réglementaire.","dire"],
+["lim","Une cuve n'a pas été dégazée. Le client vous dit d'y aller quand même.",
+ "Je ne vole pas.",
+ ["Je vole vite, moins de 5 minutes.","Je vole en laissant la porte ouverte.","Je vole s'il signe une décharge."],
+ "Pas de vol dans une cuve non dégazée, ni si l'atmosphère peut être explosive.","dire"],
+["lim","Que puis-je dire dans le suivi d'une année sur l'autre ?",
+ "Si une observation paraît plus grande ou plus petite.",
+ ["Si la situation s'aggrave ou s'améliore.","La date probable de la prochaine réfection.","La vitesse de dégradation de la paroi."],
+ "Je montre la même zone côte à côte et je dis si l'observation est visible ou non, plus grande ou plus petite sur l'image. Je ne juge pas l'évolution de l'ouvrage.","dire"],
+["lim","Le client veut que vous entriez dans la cuve pour éclairer une zone.",
+ "Je refuse.",
+ ["J'entre si le détecteur est au vert.","J'entre si quelqu'un me surveille.","J'entre une minute, pas plus."],
+ "Je n'entre jamais dans l'espace confiné. Toute mission où l'on me le demande est refusée.","dire"],
+
+/* ---------- SÉCURITÉ ---------- */
+["sec","Quel gaz s'accumule au fond d'une cuve de vin ?",
+ "Le CO₂",
+ ["Le méthane","L'azote","Le monoxyde de carbone"],
+ "Le CO₂ de fermentation est invisible, inodore et plus lourd que l'air. Pas d'ATEX en cave, mais le CO₂ rend l'entrée humaine dangereuse.","insp"],
+["sec","À l'ouverture d'une cuve vinicole, que dois-je faire ?",
+ "Détecteur CO₂ / O₂, et rester hors du flux.",
+ ["Sentir l'air avant d'ouvrir complètement.","Ouvrir et attendre deux minutes, puis voler.","Tester l'air avec la flamme d'un briquet."],
+ "Mesure avant toute ouverture, sur une cuve vidée, rincée et ventilée.","dire"],
+["sec","Avant le vol, dans quel état le client doit-il mettre la cuve ?",
+ "Vidée, consignée et ventilée.",
+ ["À moitié pleine, pour stabiliser l'air.","Fermée, pour garder l'air immobile.","Rincée, le reste n'a pas d'importance."],
+ "Consignée : agitateurs, vannes et pompes arrêtés. La préparation est faite par le client avant mon arrivée.","dire"],
+["sec","Cuve à huile stockée sous azote : danger principal ?",
+ "Le manque d'oxygène",
+ ["L'explosion de l'huile","Le CO₂ de fermentation","La glissade sur l'huile"],
+ "Mortel et sans signe d'alerte. Avant d'ouvrir : ventiler et mesurer l'O₂.","insp"],
+["sec","Chaudière : dans quelles conditions l'inspecter ?",
+ "À l'arrêt, consignée, refroidie.",
+ ["En marche, pour voir la flamme.","Pendant un essai de combustion.","Tiède, pour gagner une demi-journée."],
+ "Avec O₂ et CO mesurés avant ouverture. Chaudière et cheminée = vert à l'arrêt : un des meilleurs cas pour remplacer l'échafaudage.","insp"],
+["sec","Quelle question poser avant tout devis ?",
+ "« Y a-t-il un zonage ATEX ? »",
+ ["« Avez-vous un parking ? »","« Quelle marque de cuves ? »","« Qui est votre assureur ? »"],
+ "Je consulte le document relatif à la protection contre les explosions (DRPCE). Zone classée = je refuse.","insp"],
+["sec","Quels sont les deux filtres avant toute mission ?",
+ "La taille de l'accès et l'ATEX",
+ ["Le prix et la météo du jour","La couleur et la marque de la cuve","La distance et le nombre de cuves"],
+ "Si le drone ne passe pas (moins de 40 cm) ou si la zone est ATEX, la mission s'arrête là.","insp"],
+["sec","Fosse à lisier : quel est le piège ?",
+ "Se fier à l'odeur de l'H₂S.",
+ ["Ne craindre que le CO₂.","Croire que l'azote est sans danger.","Manquer de lumière au fond."],
+ "À forte dose, l'H₂S ne se sent plus. Seule une mesure compte. Le lisier dégage H₂S et méthane. Élevage = rouge au lancement.","insp"],
+["sec","Dans un ballast fermé, pourquoi l'oxygène manque-t-il ?",
+ "La corrosion le consomme.",
+ ["Le sel le chasse.","Le soleil l'évapore.","L'eau de mer le dissout."],
+ "Manque d'oxygène sans alerte : hors offre au lancement.","insp"],
+["sec","Le plan de prévention est-il obligatoire en cave coopérative ?",
+ "Oui, comme pour toute entreprise extérieure.",
+ ["Non, il ne concerne que l'industrie.","Non, seulement au-delà de 400 heures.","Seulement si le client le réclame."],
+ "Il se rédige avec le site, avant l'intervention, coopératives comprises.","insp"],
+["sec","Pendant tout le vol, qui doit être à l'ouverture ?",
+ "Une personne, la mienne ou celle du client.",
+ ["Personne : le drone vole seul.","Personne : le client doit sortir du chai.","Un pompier du service local."],
+ "Et une personne du client présente pendant la mission.","insp"],
+["sec","Avant une mission en cuve d'engrais ou de produit chimique, je lis…",
+ "La fiche de données de sécurité",
+ ["La notice du drone","La météo du jour","Le Kbis du client"],
+ "Produit et résidus : fiche lue, protection et nettoyage du drone, cuve rincée.","insp"],
+["sec","En usine agroalimentaire, avant d'entrer en atelier…",
+ "Je demande la règle d'hygiène du site.",
+ ["J'entre directement, sans rien toucher.","Mes chaussures de sécurité suffisent.","Je désinfecte le drone à l'eau de Javel."],
+ "Je porte ce qu'on me donne (charlotte, blouse, surchaussures). Entrer sans tenue, c'est la gaffe qui ferme la porte. Protocole HACCP pour le drone.","cult"],
+["sec","Silo biomasse ou filtre à manches : quel classement ?",
+ "Rouge : poussières, ATEX",
+ ["Vert : c'est du bois","Orange : après nettoyage","Gris : trop petit"],
+ "Poussières combustibles : hors offre. Une gaine est verte si l'air est propre, rouge dès qu'il y a de la poussière combustible.","insp"],
+
+/* ---------- VOLER AVEC LE STEREO 3 ---------- */
+["vol","Quelle ouverture minimale pour le Stereo 3 ?",
+ "40 cm, cage comprise",
+ ["30 cm, cage comprise","60 cm, cage comprise","25 cm, sans la cage"],
+ "45 cm, c'est confortable. La cage est obligatoire et il n'existe pas de cage plus petite. Le drone mesure 34 × 33 × 15 cm.","rep"],
+["vol","Où le drone décolle-t-il ?",
+ "Depuis l'intérieur de la cuve.",
+ ["Depuis la cour, avant d'entrer.","Depuis le toit du bâtiment.","Depuis le coffre de la voiture."],
+ "Je le porte à la main jusqu'à l'ouverture. Règle du livret : décollage DANS la cuve, jamais dehors.","dire"],
+["vol","Pourquoi ne pas faire voler le Stereo 3 dehors, même dans une cour privée ?",
+ "Drone sans classe : l'accord du propriétaire ne suffit pas.",
+ ["Parce qu'il craint la pluie et le vent.","Parce que le GPS ne fonctionne pas dehors.","On peut, si le propriétaire donne son accord."],
+ "Catégorie ouverte A3 seulement, à 150 m des zones habitées, commerciales ou industrielles. Exception : autorisation DSAC (catégorie spécifique) ou réponse écrite contraire de la DSAC Sud-Est.","dire"],
+["vol","À l'intérieur d'une cuve ou d'un bâtiment fermé, la réglementation européenne des drones…",
+ "Ne s'applique pas.",
+ ["S'applique comme dehors.","Exige une autorisation préfectorale.","Exige le brevet de télépilote."],
+ "Source : FAQ du ministère. Attention aux bâtiments éventrés ou sans toit : poser la question à la DSAC.","dire"],
+["vol","Autonomie d'une batterie, et quand je ressors ?",
+ "12 min ; je sors à 3 min restantes",
+ ["30 min ; je sors à 1 min restante","12 min ; je vole jusqu'au bout","20 min ; je sors à mi-batterie"],
+ "Une batterie, une zone. Une batterie jusqu'à environ 300 hL, deux au-delà.","insp"],
+["vol","Dans une cuve inox, qu'est-ce qui me donne la hauteur ?",
+ "Les soudures entre viroles",
+ ["Les reflets sur la paroi","La couleur du dépôt","Le GPS du drone"],
+ "Comptées depuis le bas : V1, V2, V3… Pour l'orientation : la porte en pied = 12 h, vue de dessus. Exemple : « virole 3, 4 h ».","insp"],
+["vol","Cuve inox très brillante : que prévoir ?",
+ "Un éclairage diffus",
+ ["De filmer de nuit","D'éteindre l'éclairage","De voler plus vite"],
+ "Les reflets rendent les images inexploitables. C'est le piège du débutant.","insp"],
+["vol","Cuve enterrée ou long conduit en tôle : quel risque technique ?",
+ "Perdre la liaison radio",
+ ["Une explosion de poussière","Le CO₂ de fermentation","La surchauffe du drone"],
+ "Je teste la portée avant d'entrer. Le range extender posé à l'entrée suffit selon Multinnov, mais le test reste obligatoire.","insp"],
+["vol","Comment le Stereo 3 tient-il sa place sans GPS ?",
+ "Stabilisation optique à trois caméras",
+ ["Un câble fixé à l'ouverture","Des capteurs magnétiques","Il ne tient pas : pilotage FPV"],
+ "C'est ce qui permet de couvrir la cuve et de situer les observations, même en inox.","rep"],
+["vol","Dans un foyer de chaudière, à partir de quoi je compte les tubes ?",
+ "Depuis le brûleur ou la porte",
+ ["Depuis le toit du foyer","Au hasard, puis je corrige","Depuis le fond, drone posé"],
+ "Un repère fixe, toujours le même. Une batterie par mur, bandes de 10 tubes. Jamais de pose au fond : suies et cendres.","insp"],
+["vol","Pourquoi rester haut dans un foyer de chaudière ?",
+ "Les hélices soulèvent les suies.",
+ ["Pour mieux capter le signal.","Le fond reste trop chaud.","Pour économiser la batterie."],
+ "Cheminée : je monte de bas en haut, bride par bride.","insp"],
+["vol","Avant de chiffrer, comment s'assurer que le drone passe ?",
+ "Avec un gabarit de 40 cm au trou d'homme.",
+ ["Rien à faire : on verra sur place.","Une photo de la cuve suffit.","Je viens avec un drone plus petit."],
+ "Gabarit et volume vérifiés avant le devis. Le questionnaire d'accès sert à ça.","insp"],
+
+/* ---------- LE MONDE DU VIN ---------- */
+["vin","En Provence, quel vin rythme l'année de la plupart des caves ?",
+ "Le rosé",
+ ["Le rouge","Le blanc","Le mousseux"],
+ "Le rouge et le blanc existent, en plus petits volumes.","cult"],
+["vin","Dans une cave coopérative, qui vote les gros investissements ?",
+ "Le conseil d'administration",
+ ["Le maître de chai","Le directeur seul","L'œnologue conseil"],
+ "Présidé par un vigneron coopérateur élu. Le directeur et le maître de chai décident pour la technique et le quotidien.","cult"],
+["vin","Dans une cave coopérative, qui est le « patron » ?",
+ "Mot à éviter : président élu et directeur salarié.",
+ ["Le président, vigneron élu par les coopérateurs.","Le directeur, qui gère le budget et l'équipe.","Le maître de chai, qui connaît toutes les cuves."],
+ "Ce ne sont pas les mêmes personnes. Parler du « patron », c'est montrer que je ne connais pas le fonctionnement coopératif.","cult"],
+["vin","Meilleure période pour intervenir dans les cuves de rosé ?",
+ "De juin à mi-août",
+ ["De septembre à octobre","De décembre à février","De mars à avril"],
+ "Les cuves sont vidées par les ventes, avant les vendanges. De fin août à octobre, personne ne me répondra.","cult"],
+["vin","Quand appeler une cave pour prendre rendez-vous ?",
+ "En janvier-février, pour juin-juillet",
+ ["En septembre, tout le monde est là","En octobre, juste après les vendanges","En août, pendant la préparation"],
+ "De janvier à mai, c'est possible. Appeler en septembre « pour un petit rendez-vous », c'est la gaffe classique.","cult"],
+["vin","Que veut dire « soutirer » ?",
+ "Transvaser le vin pour le séparer de ses lies",
+ ["Prélever un échantillon au robinet","Ajouter du soufre pour protéger le vin","Rincer la cuve après la vendange"],
+ "Un soutirage libère une cuve, qui sera lavée.","cult"],
+["vin","Pourquoi certains vignerons laissent-ils le tartre sur leurs cuves béton ?",
+ "Il protège le béton du vin.",
+ ["Par manque de temps.","Pour le goût du vin.","Par obligation d'appellation."],
+ "Il forme une couche protectrice. Question qui montre que je connais les deux écoles : « Vos cuves béton, revêtues ou tartrées ? »","cult"],
+["vin","Un foudre, c'est…",
+ "Un grand tonneau de plusieurs dizaines d'hl",
+ ["Une grosse barrique de 225 litres","Une cuve inox à chapeau flottant","Le bâtiment qui abrite les cuves"],
+ "Jamais « grosse barrique », jamais « tonneau ». On dit barrique, fût, foudre, et « cuve » pour le reste.","cult"],
+["vin","Un hectolitre, c'est…",
+ "100 litres",
+ ["1 000 litres","10 litres","1 mètre cube"],
+ "L'unité de tout le monde : « une cuverie de 40 000 hl », « une cuve de 300 hl ».","cult"],
+["vin","Qui rencontrer en premier dans une cave coopérative ?",
+ "Le maître de chai",
+ ["Le président","Le comptable","Les cavistes"],
+ "Il connaît chaque cuve par son numéro. Je rencontre d'abord le maître de chai, je chiffre avec le directeur, et je donne au président une page simple pour le conseil.","cult"],
+["vin","Les cavistes, ce sont…",
+ "Les ouvriers qui entrent dans les cuves",
+ ["Les vendeurs du caveau","Les vignerons coopérateurs","Les œnologues salariés"],
+ "Ils lavent et détartrent. Ce sont eux que le drone évite d'envoyer en cuve. Je ne critique jamais l'état des cuves devant eux.","cult"],
+["vin","Beaucoup de caves comptent leur année…",
+ "Du 1er août au 31 juillet",
+ ["Du 1er janvier au 31 décembre","De septembre à septembre","Par trimestre civil"],
+ "On parle de « campagne ». Utile pour comprendre leur budget et leurs décisions.","cult"],
+["vin","Dans un domaine, au lieu de « production » ou « produit », je parle…",
+ "De son vin, de sa cuvée",
+ ["De sa marchandise","De son stock","De son process"],
+ "Et de son millésime. Le vigneron est fier de son vin et méfiant envers les vendeurs.","cult"],
+["vin","Pourquoi rester discret sur mes clients coopératives devant un domaine ?",
+ "Domaines et coopératives ne s'apprécient pas toujours.",
+ ["Le secret professionnel me l'impose par la loi.","Les coopératives paient moins bien que les domaines.","Le domaine risquerait de copier mon offre."],
+ "Une première mission bien faite dans un domaine respecté vaut plus que dix prospectus.","cult"],
+["vin","Un « drapeau » dans une cuve, c'est…",
+ "Un échangeur plongé par le haut",
+ ["Un repère de niveau de vin","Le robinet dégustateur","Un panneau de consignation"],
+ "Il sert à la thermorégulation et gêne l'accès par le haut : je le demande avant de prévoir le parcours.","cult"],
+["vin","L'inertage, c'est…",
+ "Remplir le vide de la cuve de gaz neutre",
+ ["Laisser la cuve vide pendant l'hiver","Nettoyer la cuve à la soude","Isoler la cuve thermiquement"],
+ "Azote, CO₂ ou argon, pour protéger le vin de l'oxygène. Une cuve inertée manque d'oxygène : mesure obligatoire avant ouverture.","cult"],
+["vin","Quelle question pose-t-on pour trouver sa fenêtre d'intervention ?",
+ "« Quelles cuves seront vides, et quand ? »",
+ ["« Quand êtes-vous disponible ? »","« Vous pouvez en vider une pour moi ? »","« Vous travaillez le vendredi ? »"],
+ "Une cuve de rosé vidée en juin ne se remplira qu'en septembre : c'est ma fenêtre.","cult"],
+["vin","Inox pour un vin acide en bord de mer ?",
+ "316L",
+ ["304","Galvanisé","Acier noir"],
+ "Le 316L résiste mieux aux acides et au sel.","insp"],
+["vin","Pourquoi le contact alimentaire inquiète-t-il le maître de chai ?",
+ "Un revêtement qui se décolle, et le vin touche le béton.",
+ ["L'inox finit toujours par rouiller au contact du vin.","Le drone risquerait de polluer le vin en volant.","La DDPP interdit le béton dans les caves."],
+ "Ou des écailles de résine. La cuverie vieillit : beaucoup de cuves béton datent des années 1960 à 1980.","cult"],
+["vin","Pour toucher dix caves coopératives d'un coup…",
+ "Une réunion de directeurs de la fédération régionale",
+ ["Un mailing envoyé à toutes les caves du Var","Une affiche dans les chais du secteur","Un passage par la chambre d'agriculture"],
+ "La Coopération agricole Sud au niveau régional ; Vignerons coopérateurs de France au niveau national.","cult"],
+["vin","Pourquoi l'œnologue conseil est-il un prescripteur de choix ?",
+ "Il suit plusieurs domaines du secteur.",
+ ["Il signe les investissements de la cave.","Il est payé par l'interprofession.","Il réalise les contrôles d'hygiène."],
+ "S'il recommande quelque chose, dix domaines l'écoutent. Question utile : « Qui est votre œnologue ? Il suit d'autres domaines du coin ? »","cult"],
+
+/* ---------- MOULINS ET AGROALIMENTAIRE ---------- */
+["agro","Quand se déroule la campagne d'un moulin à huile ?",
+ "De novembre à février",
+ ["De juin à août","De mars à mai","De septembre à octobre"],
+ "Je n'appelle jamais de novembre à février. Fenêtre idéale : d'avril à septembre, quand les cuves se vident.","cult"],
+["agro","« Travailler à façon », pour un moulin, c'est…",
+ "L'oléiculteur repart avec sa propre huile.",
+ ["Le moulin achète les olives au kilo.","L'oléiculteur repart avec l'huile du moulin.","Le moulin presse à l'ancienne, aux scourtins."],
+ "Contre paiement. L'échange, c'est repartir avec l'huile du moulin selon un rendement convenu.","cult"],
+["agro","« Triturer », c'est…",
+ "Transformer les olives en huile",
+ ["Nettoyer les cuves de stockage","Goûter l'huile en panel","Mettre l'huile en bouteille"],
+ "« On a trituré 300 tonnes cette campagne. »","cult"],
+["agro","Ce qui inquiète un moulinier pendant le stockage ?",
+ "L'oxydation",
+ ["La fermentation","Le gel","L'ATEX"],
+ "Air, chaleur et lumière font rancir l'huile. Question : « Vous stockez en inox sous azote, ou à l'ancienne ? »","cult"],
+["agro","Un moulin à huile, comment en parler ?",
+ "Comme un artisan : je parle de son huile.",
+ ["Comme une usine : je parle de production.","Comme une huilerie industrielle.","Comme une coopérative viticole."],
+ "Un moulinier est fier de son savoir-faire. Confondre moulin et huilerie industrielle trahit le nouveau venu.","cult"],
+["agro","NEP veut dire…",
+ "Nettoyage en place",
+ ["Niveau d'eau permanent","Norme européenne de process","Nettoyage en profondeur"],
+ "Les cuves sont lavées sans être ouvertes, avec boules de lavage. Une cuve en NEP n'est presque jamais vue à l'œil.","cult"],
+["agro","Quel référentiel d'audit la grande distribution exige-t-elle souvent ?",
+ "IFS ou BRCGS",
+ ["ISO 14001","MASE","APSAD R1"],
+ "Un audit qui baisse, c'est un contrat en danger. Question : « Votre prochain audit, c'est quand ? »","cult"],
+["agro","Pour un responsable qualité, mon meilleur argument est souvent…",
+ "Des images datées, rangées par cuve",
+ ["Le prix le plus bas du secteur","La vitesse d'exécution du drone","La résolution 4K des vidéos"],
+ "Une trace de surveillance à montrer à l'auditeur. Je ne promets jamais un résultat d'audit.","cult"],
+["agro","Le PMS, c'est…",
+ "Le plan de maîtrise sanitaire",
+ ["Le plan de maintenance","Le permis de mise en service","Le procès-verbal de sécurité"],
+ "Le classeur ou logiciel qui décrit hygiène, nettoyage, traçabilité, alertes. Le RQ le tient à jour et le montre en audit.","cult"],
+["agro","Meilleure date d'intervention dans une PME agroalimentaire ?",
+ "Pendant un arrêt de ligne prévu",
+ ["En pleine campagne","Le jour d'un audit","Pendant les congés du dirigeant"],
+ "Souvent en août ou entre Noël et le Jour de l'an. Je m'insère dans un arrêt prévu, je n'en crée pas.","cult"],
+["agro","La DDPP, c'est…",
+ "Les « services vétérinaires »",
+ ["La douane","L'inspection du travail","La chambre d'agriculture"],
+ "Direction départementale de la protection des populations : elle contrôle l'hygiène. La douane (DGDDI) suit les stocks de vin et d'alcool.","cult"],
+["agro","Distilleries de lavandin du plateau de Valensole : quand ne pas les déranger ?",
+ "En juillet et août",
+ ["En hiver","Au printemps","En novembre"],
+ "Distillation jour et nuit. Le calendrier croisé me dit qui est disponible et quand.","cult"],
+["agro","Un « corps étranger », c'est…",
+ "Un éclat de verre ou de revêtement dans un produit",
+ ["Un salarié d'une entreprise extérieure","Un produit importé hors Union européenne","Une bactérie présente dans la cuve"],
+ "Cause fréquente de rappel. Le rappel de produit est le pire scénario pour un agroalimentaire.","cult"],
+["agro","Dans une PME agroalimentaire, qui décide de la dépense ?",
+ "Le dirigeant, ou la maintenance dans son budget",
+ ["Le responsable production, seul et sans budget","Les opérateurs de la ligne concernée","La DDPP, après son contrôle annuel"],
+ "Le RQ et la maintenance portent le besoin. Pour signer : dossier fournisseur, protocole d'hygiène, date dans un arrêt.","cult"],
+
+/* ---------- INDUSTRIE ET APPORTEURS ---------- */
+["ind","Pour un chaudronnier, une virole, c'est…",
+ "Un anneau de tôle roulée et soudée",
+ ["Le fond bombé de la cuve","La porte de visite ovale","Un raccord de tuyauterie"],
+ "Une cuve en empile plusieurs. Les soudures entre viroles me servent de repère de hauteur en vol.","cult"],
+["ind","Pourquoi fait-on un décapage-passivation après soudage de l'inox ?",
+ "Pour lui redonner sa protection",
+ ["Pour polir la surface","Pour tester l'étanchéité","Pour préparer la peinture"],
+ "Mal fait, l'inox rouille autour des soudures. Si je vois une coloration le long d'un cordon, je la décris, je ne dis pas que la passivation est ratée.","cult"],
+["ind","Le PV de réception avec réserves, c'est…",
+ "Le document signé à la livraison",
+ ["Le permis de visite du site","Le procès-verbal d'un sinistre","La réserve d'eau incendie"],
+ "Une réserve est un défaut noté à corriger ; « lever les réserves », c'est les corriger. Une image de l'état à la livraison évite le parole contre parole.","cult"],
+["ind","Ce qui inquiète le plus un fabricant de cuves ?",
+ "La réclamation après livraison",
+ ["Le prix de l'inox seulement","La concurrence des drones","Les contrôles fiscaux"],
+ "Sans image de l'état à la livraison, c'est parole contre parole. Et le coût du SAV : envoyer un technicien à 200 km pour regarder.","cult"],
+["ind","Je parle à un chaudronnier de cave. Je dis…",
+ "« Cuve »",
+ ["« Réservoir »","« Citerne »","« Bac »"],
+ "« Réservoir », c'est pour l'eau ou le carburant.","cult"],
+["ind","Pour un responsable maintenance, un OT, c'est…",
+ "Un ordre de travail",
+ ["Un objectif trimestriel","Une offre technique","Un organisme de tests"],
+ "Une demande d'intervention (DI) devient un ordre de travail (OT) dans la GMAO, qu'on clôture une fois fait.","cult"],
+["ind","Quand ont lieu la plupart des arrêts techniques ?",
+ "En août et à Noël",
+ ["En avril et en octobre","Chaque premier lundi","Pendant les vendanges"],
+ "Août et entre Noël et le Jour de l'an, planifiés des mois à l'avance avec des dizaines de sous-traitants.","cult"],
+["ind","Quand appeler un responsable maintenance ?",
+ "À l'automne, pour le budget suivant",
+ ["La veille de l'arrêt technique","Pendant l'arrêt technique","Jamais : je passe par l'acheteur"],
+ "Et quelques mois avant chaque arrêt. Arriver le jour d'un arrêt sans être dans le planning est une faute.","cult"],
+["ind","Avec un responsable maintenance, au lieu de « réparation », je parle de…",
+ "Curatif, intervention, OT",
+ ["Bricolage","Dépannage d'urgence","Remise à neuf garantie"],
+ "Il distingue préventif, curatif, conditionnel et prédictif.","cult"],
+["ind","Contrat de chauffage : que couvre le poste P3 ?",
+ "La garantie totale",
+ ["La fourniture d'énergie","La conduite courante","Le financement des travaux"],
+ "Gros entretien et remplacement des pièces. Un exploitant en P3 paie les grosses réparations : il a intérêt à voir les problèmes tôt.","cult"],
+["ind","Quand appeler un chauffagiste ?",
+ "Au printemps, pour l'été",
+ ["En janvier","En pleine saison de chauffe","En novembre"],
+ "Intervention de mai à septembre. La saison de chauffe va d'octobre à avril environ.","cult"],
+["ind","Chaudière à tubes de fumée : puis-je promettre de voir côté eau ?",
+ "Non, je dis ce que je ne vois pas.",
+ ["Oui, le drone passe dans les tubes.","Oui, avec l'option rapport détaillé.","Oui, si la chaudière est vidangée."],
+ "Je montre ce qui est accessible par le foyer et la boîte à fumées. Promettre de voir côté eau est une erreur classique.","cult"],
+["ind","Avec un chauffagiste, au lieu de « nettoyer la chaudière », je dis…",
+ "Ramonage, désembouage",
+ ["Récurage, lessivage","Décrassage, lavage","Grattage, rinçage"],
+ "Et détartrage. Le bon mot au bon moment, sans en rajouter.","cult"],
+["ind","Une inspection, c'est du CAPEX ou de l'OPEX ?",
+ "De l'OPEX",
+ ["Du CAPEX","Ni l'un ni l'autre","Les deux à parts égales"],
+ "Une dépense de fonctionnement, plus facile à décider qu'un investissement, souvent dans le budget du responsable.","cult"],
+["ind","Je filme une cuve livrée par un chaudronnier partenaire. Que dire au client ?",
+ "Que je connais ce partenaire.",
+ ["Rien : ça ne le regarde pas.","Que le chaudronnier a bien travaillé.","Que c'est le chaudronnier qui me paie."],
+ "Je dis clairement pour qui je travaille, et je ne montre mes images aux deux qu'avec l'accord du client. Le constat reste neutre.","cult"],
+["ind","Les rapports Q18 et Q19, c'est…",
+ "Vérification électrique et thermographie",
+ ["Inspection de cuves et de silos","Certificats de soudure inox","Formulaires de déclaration en douane"],
+ "Souvent demandés par l'assureur. Le Q4, lui, concerne les sprinkleurs.","cult"],
+
+/* ---------- EAU, INCENDIE, REVÊTEMENT, BÂTIMENT ---------- */
+["eau","Le Q4, c'est…",
+ "Le compte rendu annuel des sprinkleurs",
+ ["La vérification électrique annuelle","Le certificat de conformité initiale","Le devis type d'un installateur"],
+ "L'assureur le réclame, et ses « réserves » doivent être levées. La conformité initiale est attestée par le N1.","cult"],
+["eau","« Indisponibilité » d'une installation sprinkleur, c'est…",
+ "L'installation arrêtée, assureur prévenu",
+ ["Le sprinkleur hors service définitivement","Le mainteneur absent pour congés","La réserve pleine, sans circulation"],
+ "Des mesures compensatoires sont mises en place. Vider un réservoir sprinkler demande une procédure d'indisponibilité.","cult"],
+["eau","Puis-je dire que le drone « évite la vidange » d'une réserve ?",
+ "Non : il voit ce qui est vide.",
+ ["Oui : il filme aussi sous l'eau.","Oui : c'est son principal avantage.","Oui : si l'eau est bien claire."],
+ "Je viens le jour de la vidange, ou je montre seulement la partie au-dessus de l'eau, et je le dis.","cult"],
+["eau","Face à un installateur sprinkleur, je me présente comme…",
+ "Une aide en images pour le vérificateur",
+ ["Un contrôleur de l'installation","Un vérificateur certifié APSAD","Le représentant de l'assureur"],
+ "Le vérificateur est certifié. Et je ne parle jamais à l'assureur à la place du client.","cult"],
+["eau","La règle de référence des assureurs pour les sprinkleurs en France ?",
+ "APSAD R1",
+ ["ISO 9001","MASE","DESP"],
+ "Gérée par le CNPP. Les sites d'assureurs internationaux suivent parfois FM Global. Question : « Vos clients sont en APSAD ou en FM ? »","cult"],
+["eau","Un liner, c'est…",
+ "Une membrane d'étanchéité intérieure",
+ ["Un boulon de panneau","Une charpente de toit","Une pompe de relevage"],
+ "À regarder en pied de paroi dans les réservoirs boulonnés.","insp"],
+["eau","Avec un applicateur, au lieu de « peinture », je dis…",
+ "Revêtement, résine",
+ ["Enduit, vernis","Crépi, badigeon","Lasure, laque"],
+ "Ou époxy. La peinture, c'est pour les murs.","cult"],
+["eau","Pourquoi un applicateur a-t-il besoin de voir la cuve avant de chiffrer ?",
+ "La préparation du support fait le prix.",
+ ["Pour choisir la couleur de la résine.","Pour sa garantie décennale.","Pour l'assurance de mon drone."],
+ "Environ 70 % du travail. Sans voir de près, il sous-estime les réparations, ou surestime et perd l'affaire.","cult"],
+["eau","Quand rencontrer un applicateur de revêtement ?",
+ "D'octobre à mars",
+ ["En juillet","Pendant les vendanges","Jamais : c'est un concurrent"],
+ "Il prépare sa saison de chantiers de mai à mi-août. C'est le partenariat gagnant-gagnant le plus naturel : avant devis et après chantier.","cult"],
+["eau","Bâtiment ancien : puis-je écrire « charpente saine » ?",
+ "Non : je décris ce que je vois et où.",
+ ["Oui, si rien n'est visible.","Oui, avec une photo à l'appui.","Oui, si le client le demande."],
+ "La conclusion est celle du bureau d'études. La solidité d'un bâtiment, d'une charpente ou d'une cuve : je ne la juge jamais.","cult"],
+["eau","Un propriétaire de bâtiment a un maître d'œuvre. Par qui passer ?",
+ "Par le maître d'œuvre",
+ ["Par le propriétaire directement","Par le coordonnateur SPS","Par le diagnostiqueur amiante"],
+ "Court-circuiter le maître d'œuvre est une gaffe. Le bâtiment est un segment « sur demande ».","cult"],
+["eau","MOA et MOE, c'est…",
+ "Le maître d'ouvrage et le maître d'œuvre",
+ ["Deux organismes de contrôle technique","Deux phases d'un projet de travaux","Deux assurances de la construction"],
+ "Le MOA est le propriétaire qui paie ; le MOE conçoit et dirige les travaux. Ce qui inquiète le MOE : la surprise en cours de chantier, qui coûte un avenant.","cult"],
+["eau","Quand une régie d'eau vide-t-elle ses réservoirs en Provence ?",
+ "En automne et en hiver",
+ ["En juillet","Seulement en cas de pollution","Tous les dix ans"],
+ "Hors pic de consommation estival, au moins une fois par an. Proposer juillet est une gaffe. Les régies sont une cible de phase 2.","cult"],
+["eau","Une régie d'eau parle de ses…",
+ "Abonnés",
+ ["Clients","Consommateurs","Adhérents"],
+ "Ou usagers. Et en Provence, le « fontainier » est l'agent municipal chargé de l'eau.","cult"],
+["eau","Avant d'envoyer un devis à une collectivité, je demande…",
+ "« C'est inscrit au budget ? »",
+ ["« Vous payez à la commande ? »","« Vous voulez une remise ? »","« Qui signe, le maire ? »"],
+ "« … ou c'est pour l'année prochaine ? » Elles achètent selon le code de la commande publique et votent leur budget un an à l'avance.","cult"],
+
+/* ---------- ACHAT, CALENDRIER, PARTENAIRES ---------- */
+["ach","Ce qu'il faut à une cave coopérative pour signer ?",
+ "Une page simple et un prix par cuve",
+ ["Un dossier technique de 30 pages","Une démonstration en salon","Un acompte de 50 % versé"],
+ "Lisible en conseil. Le maître de chai a le besoin, le directeur ou le conseil signe.","cult"],
+["ach","Ce qu'il faut à un château appartenant à un groupe ?",
+ "Devis formel, attestation d'assurance, méthode écrite",
+ ["Une simple poignée de main avec le régisseur","La seule recommandation d'un domaine voisin","Un tarif réduit pour un premier essai gratuit"],
+ "Ils ont des procédures et des exigences de traçabilité et d'image.","cult"],
+["ach","Ce qu'il faut à un site industriel ?",
+ "Référencement, plan de prévention, bon de commande",
+ ["Un simple devis signé à la main, sans plus","L'accord oral du directeur de site suffit","Rien : la maintenance décide toujours seule"],
+ "Sans numéro de commande, ma facture peut rester bloquée.","cult"],
+["ach","À partir de quel montant le client doit-il me demander une attestation de vigilance URSSAF ?",
+ "5 000 € HT",
+ ["1 000 € HT","Dès la 1re facture","Jamais"],
+ "Puis tous les six mois. Pièces du référencement : Kbis, RIB, attestation d'assurance, attestation URSSAF.","cult"],
+["ach","Délai de paiement maximal entre professionnels ?",
+ "60 jours date de facture",
+ ["30 jours fin de mois","90 jours date de facture","À réception, toujours"],
+ "Ou 45 jours fin de mois. Les grands groupes paient souvent au plus tard.","cult"],
+["ach","Le budget N+1, c'est…",
+ "Le budget de l'an prochain, fait à l'automne",
+ ["Le budget du mois qui vient","Le budget de l'année en cours","Le budget d'investissement seul"],
+ "Ce qui n'y est pas inscrit attendra un an. D'où l'intérêt de relancer en novembre et décembre.","cult"],
+["ach","Une aide (MSA, Carsat, FranceAgriMer) pourrait financer une partie de la mission. Que dire ?",
+ "Qu'elle existe, à vérifier par le client.",
+ ["« C'est financé à 50 %, je m'en occupe. »","« Vous y avez droit, j'en suis sûr. »","Rien, ce n'est pas mon sujet."],
+ "Je ne promets jamais une aide. Pour la MSA et la Carsat, l'éligibilité d'une prestation qui évite d'entrer en espace confiné reste à vérifier.","cult"],
+["ach","Le « Graal » commercial pour moi, c'est…",
+ "Le contrat-cadre",
+ ["La grosse mission unique","L'appel d'offres national","Le client qui paie d'avance"],
+ "Des prix convenus pour plusieurs interventions dans l'année : la récurrence.","cult"],
+["ach","Que retenir sur la façon dont mes clients achètent ?",
+ "Je vends à quelqu'un qui doit convaincre quelqu'un d'autre.",
+ ["Je vends à une entreprise, pas à des personnes.","Le premier interlocuteur signe presque toujours.","Le prix fait la décision, le reste compte peu."],
+ "Je lui donne de quoi le faire : un prix simple, une page claire, des images.","cult"],
+["ach","Pendant les deux ans à 80 %, qu'est-ce qui est INTERDIT vis-à-vis d'Abeille ?",
+ "Prospecter pendant mon temps de travail",
+ ["Présenter Abeille aux exploitants qui le souhaitent","Recevoir des assurés orientés par Abeille","Travailler dans des secteurs qui ne la dérangent pas"],
+ "Interdit aussi : vendre un contrat, faire une visite après sinistre, utiliser une information interne. Les trois autres réponses sont autorisées. Rien ne démarre avant la clause d'exclusivité lue en entier et l'accord écrit d'Abeille.","dire"],
+["ach","Je présente un partenaire à un client. Quelle phrase ?",
+ "« Je peux vous le présenter, sans obligation. Mes images restent les mêmes. »",
+ ["« Prenez-le, c'est le meilleur du secteur, vous ne le regretterez pas. »","« Il vous fera un bon prix si vous venez de ma part, je m'en occupe. »","Je ne dis pas que je le connais, pour paraître plus neutre."],
+ "« … quel que soit le prestataire choisi. » La transparence sur le partenariat garde mon constat neutre.","dire"],
+["ach","Puis-je transmettre un rapport à un partenaire ?",
+ "Avec l'accord écrit du client",
+ ["Oui, il m'a apporté le client","Oui, s'il ne contient pas de prix","Non, jamais"],
+ "Et je ne promets jamais au partenaire de « lui trouver des travaux ».","dire"],
+["ach","Combien de temps je garde les images d'un client ?",
+ "Un an maximum",
+ ["Dix ans","Pour toujours","Une semaine"],
+ "Réutilisation (site, salon, démo) seulement anonymisée et avec accord écrit.","dire"],
+["ach","De janvier à mars, je…",
+ "Prends les rendez-vous des caves et moulins pour l'été",
+ ["Suis en mission dans les caves et les moulins","Démarche les régies d'eau pour juillet","Rencontre les chauffagistes pour l'hiver"],
+ "Et je rencontre applicateurs et chauffagistes qui préparent leur saison. Avril-mai : confirmer les dates de juin-juillet, voir chaudronniers et PME de maintenance.","cult"],
+["ach","De fin août à octobre, je…",
+ "Laisse les caves tranquilles et vois les industriels",
+ ["Démarche toutes les caves du secteur","Fais le tour des moulins","Appelle les chauffagistes pour l'hiver"],
+ "Aussi : sprinklers, bureaux d'études, budgets de l'année suivante. Toute l'année : une visite d'entretien à chaque partenaire tous les trois mois.","cult"],
+["ach","Prospection 2028 : comment répartir mon effort ?",
+ "60 % caves et fabricants, 30 % maintenance, 10 % exigeants",
+ ["100 % caves au lancement, le reste plus tard","Un tiers pour chacune des trois grandes cibles","60 % industriels exigeants, 40 % caves et agro"],
+ "30 % maintenance et matériaux, 10 % industriels exigeants. Et je travaille autant mon réseau d'apporteurs que mes clients directs.","insp"],
+["ach","Le salon Sitevi à Montpellier, c'est quand ?",
+ "En novembre, les années impaires",
+ ["En février, chaque année","En juin, les années paires","En septembre, chaque année"],
+ "Wine Paris, lui, a lieu en février.","cult"],
+["mar","Quand j'appelle un chantier de refit ou un chef mécanicien pour l'hiver ?",
+ "En septembre-octobre",
+ ["En juillet, en pleine saison","En janvier, en plein refit","En mai, avant les locations"],
+ "C'est quand la liste des travaux d'hiver se prépare. Les interventions ont lieu de novembre à avril, bateau au chantier.","cult"],
+["mar","Avant chaque vol dans un réservoir de yacht, il me faut…",
+ "La mesure 4 gaz écrite du chantier, puis mon contrôle O₂ et CO₂",
+ ["Seulement mon détecteur de CO₂","L'accord oral du capitaine","Rien si le réservoir est ventilé"],
+ "Chaque volume fermé à bord est un espace confiné. Sans mesure écrite du jour, pas de vol. Je n'achète pas de 4 gaz : le chantier la fournit.","insp"],
+["mar","Un trou d'homme ISO 5894 est trop petit pour le Stereo 3 quand il mesure…",
+ "45 × 35 cm",
+ ["60 × 40 cm","50 × 40 cm","Ø 50 cm"],
+ "Toutes les autres tailles normalisées laissent passer le drone dans sa cage (40 cm minimum).","insp"],
+["mar","Quel volume de yacht je refuse ?",
+ "Une soute à gazole",
+ ["Un réservoir d'eau douce","Un coqueron avant","Un compartiment vide"],
+ "Exclus aussi : eaux noires et grises, hydrocarbures, volume juste peint sans certificat « gas free », bateaux de moins de 24 m.","insp"],
+["mar","Un client me demande de regarder la coque sous l'eau. Je…",
+ "L'oriente vers le spécialiste sous-marin partenaire",
+ ["Accepte et loue un robot sous-marin","Vole sous la coque bateau à sec","Refuse sans proposer de solution"],
+ "Subtech Marine travaille sous l'eau, moi à l'intérieur à sec. Chacun renvoie à l'autre ce qui n'est pas le sien, en toute transparence pour le client.","cult"],
+["mar","Comment je parle d'un bateau à un autre prospect ?",
+ "« Un yacht de 45 m à Antibes »",
+ ["Par son nom, pour rassurer","Par le nom du propriétaire","Avec une photo du pont"],
+ "La discrétion est une règle du yachting : jamais de nom de bateau ni de propriétaire.","cult"],
+["mar","Le « chief », à bord, c'est…",
+ "Le chef mécanicien",
+ ["Le capitaine","Le propriétaire","Le gestionnaire du chantier"],
+ "Responsable des machines, des réservoirs et des circuits : mon interlocuteur technique.","cult"],
+["mar","Combien coûte une intervention maritime minimum, près du Cannet ?",
+ "900 € HT",
+ ["1 300 € HT","600 € HT","450 € HT"],
+ "600 € par jour à bord + 160 € par volume, minimum 900 € par bateau (1 300 € au-delà de 1 h 30 de route). Passage après revêtement : 300 €.","insp"],
+["mar","Une société de classification me propose de faire ses visites. Je…",
+ "Explique que je ne fais pas de contrôle réglementaire",
+ ["Accepte, c'est un gros client","Signe ses rapports à sa place","Propose de classer le navire"],
+ "Les visites de classe exigent un agrément. Mes images peuvent au mieux servir de complément à l'inspecteur.","dire"],
+["mar","Ma question test auprès des bureaux d'études d'ouvrages d'art en 2027 :",
+ "« Payeriez-vous des images de vos piles creuses ? »",
+ ["« Voulez-vous que j'inspecte vos ponts ? »","« Vos ponts sont-ils dangereux ? »","« Combien coûte votre inspecteur ? »"],
+ "Elle dit tout de suite si le besoin existe. Trois bureaux d'études à appeler en 2027.","cult"],
+["mar","Sur un pont, qui fait le diagnostic ?",
+ "Le bureau d'études",
+ ["Moi, avec mes images","Le gestionnaire seul","Le pilote du drone et son client"],
+ "Je montre et je situe ; l'inspection, le classement et le diagnostic restent au bureau d'études.","dire"],
+["mar","Avant de voler dans une pile creuse, je vérifie…",
+ "L'accord écrit du gestionnaire, l'air à l'ouverture et l'accès d'au moins 40 cm",
+ ["Seulement la météo","Que la pile fait moins de 10 m","Que le pont est fermé à la circulation"],
+ "Une pile creuse fermée est un espace confiné. En bâtiment, j'ajoute le repérage amiante.","insp"],
+["mar","Combien d'unités compte une pile creuse de 45 m ?",
+ "2",
+ ["1","3","Sur devis"],
+ "Pile jusqu'à 30 m ou travée de caisson : 1 unité ; au-delà de 30 m : 2. Charpente : 1 par 200 m² ; cave voûtée : 1 par salle ; galerie : 1 par 50 m.","insp"],
+["mar","Quel ouvrage reste hors de mon périmètre ?",
+ "Un tunnel ferroviaire",
+ ["Un caisson de pont","Une galerie technique","Une cave voûtée"],
+ "Exclus aussi : réseaux d'assainissement, conduites forcées, extérieur des ouvrages, interventions en urgence ou après sinistre.","insp"],
+["mar","Mes images montrent un trait sombre sur une face de pile. J'écris…",
+ "« Ligne visible, face nord, à 12 m de haut »",
+ ["« Fissure structurelle grave »","« Pile à surveiller d'urgence »","« Ouvrage en bon état »"],
+ "Position, aspect, taille estimée : jamais de cause ni de gravité. Le bureau d'études interprète.","dire"],
+["mar","L'IQOA, c'est…",
+ "Le classement de l'état des ponts de l'État",
+ ["Une norme de drone d'inspection","Une assurance des ouvrages","Une certification de pilote"],
+ "Classes de 1 (bon état) à 3U (urgent). Ce n'est jamais moi qui classe un ouvrage.","cult"]
+];
+
+</script>
+<script>
+(function(){
+const app=document.getElementById('app');
+const KEY='qcm-decouverte-v1', HKEY='qcm-historique-v1';
+const PASS=80;
+const ITEMS=Q.map((r,i)=>({id:r[0]+'-'+i,t:r[0],q:r[1],good:r[2],bad:r[3],e:r[4],s:SRC[r[5]]||r[5]}));
+const TIPS={
+ dec:["Repère : les 8 règles, surtout 1 et 5","Ne rien supposer. Je parle de lui avant de parler de moi, et je ne propose rien qui ne réponde à ce qu'il a dit."],
+ ent:["Repère : jouez 2 découvertes complètes sur des cibles différentes","Chaque question part de sa réponse précédente. Je fais chiffrer et nommer le manque par le client, jamais par moi."],
+ sit:["Livret culture métier : les « questions qui ouvrent la conversation » de chaque métier","Je pars de sa pratique, sans accuser ni dénigrer son prestataire, qui peut devenir mon apporteur."],
+ off:["Repère : les fins de découverte (suivi, visibilité, dossier, temps, sécurité, pas de besoin)","Un besoin, une facette du métier. Les gains sont à établir avec lui ; le prix vient en fin d'échange ; en 2027, une lettre d'intention."],
+ obj:["Repère : les objections de chaque fin, à répéter à voix haute","Je reconnais ce qu'il dit, je reste à ma place (aucun avis, aucun contrôle), puis je propose un petit pas concret."],
+ pit:["Repère : « Répéter mon pitch (30 s) » + livret culture métier, chapitre 17","30 secondes, qui finissent par une question de découverte. Au rendez-vous : lui, sa façon de faire, sa contrainte, ma réponse, un petit pas."],
+ mot:["Fiche « Ce que je peux faire et dire » : le tableau des mots","Test de l'huissier avant chaque phrase : position, aspect, taille estimée. Jamais de cause, de gravité, de « saine » ni de « conforme »."],
+ lim:["Fiche « Ce que je peux faire et dire » : missions que je refuse","Ni réglementaire, ni mesure, ni ATEX, ni après sinistre, ni urgence, ni entrée en espace confiné, ni signature d'un avis d'autrui."],
+ sec:["Livret inspecteur : « Avant de voler », les 2 filtres et la checklist mission","Accès ≥ 40 cm et zéro ATEX. Cuve vidée, consignée, ventilée, gaz mesurés (CO₂ en cave, O₂ sous azote, O₂ et CO en chaudière)."],
+ vol:["Livret inspecteur : pages « Se repérer et voler » de chaque famille","Décollage dans la cuve, jamais dehors. Repères fixes (viroles, porte à 12 h, brûleur). Sortie à 3 min de batterie, éclairage diffus en inox."],
+ vin:["Livret culture métier, chapitres 1 à 3 + calendrier croisé","Rosé, campagne au 1er août, cuves vides de juin à mi-août. Président élu et directeur salarié. Barrique, fût, foudre, cuve."],
+ agro:["Livret culture métier, chapitres 4 et 5","Moulin : campagne de novembre à février, intervention d'avril à septembre. Agro : NEP, IFS/BRCGS, PMS, et une date dans un arrêt prévu."],
+ ind:["Livret culture métier, chapitres 6 à 8","Leurs mots : virole, PV de réception, OT, arrêt technique, P3, ramonage. Je décris, l'expert du métier interprète."],
+ eau:["Livret culture métier, chapitres 9 à 12","Sprinkleurs : APSAD R1, Q4, indisponibilité. Revêtement : support et préparation. Bâtiment : passer par le maître d'œuvre. Eau : abonnés, vidanges l'hiver."],
+
+ mar:["Livret culture métier, chapitres 11 et 13 + livret inspecteur, chapitre Naval","Maritime : septembre-octobre pour appeler, 4 gaz écrite du chantier, jamais de nom de bateau, sous l'eau = partenaire. Ouvrages : le bureau d'études diagnostique, accord du gestionnaire, pile > 30 m = 2 unités."],
+ ach:["Livret culture métier, chapitres 14 et 16 + règles Abeille et partenaires","Qui a le besoin, qui signe, ce qu'il lui faut pour signer. Partenaires annoncés au client, rapport transmis avec son accord écrit."]
+};
+const BYID={};ITEMS.forEach(it=>BYID[it.id]=it);
+let store={best:{},missed:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)store=Object.assign(store,s);}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+const KEYLABEL=Object.assign({quick:'Série rapide · 15 questions',all:'Tout le QCM',missed:'Mes erreurs'},THEMES);
+function fmtDate(iso){try{const d=new Date(iso);return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}catch(e){return iso;}}
+let run=null, view='home';
+
+/* ---------- Historique : base durable si disponible, sinon cet appareil ---------- */
+let hist=[], histState='loading', col=null, writeChain=Promise.resolve();
+function loadLocalHist(){try{hist=JSON.parse(localStorage.getItem(HKEY)||'[]')||[];}catch(e){hist=[];}}
+function saveLocalHist(){try{localStorage.setItem(HKEY,JSON.stringify(hist.slice(0,300)));}catch(e){}}
+async function initHist(){
+  let done=false;
+  const timer=setTimeout(()=>{if(!done){done=true;loadLocalHist();histState='local';refresh();}},10000);
+  try{
+    const db=window.claude&&window.claude.use?await window.claude.use('db'):null;
+    const user=window.claude&&window.claude.use?await window.claude.use('user'):null;
+    const uid=user?await user.id():null;
+    if(!db||!uid)throw new Error('indisponible');
+    col=db.collection('data/users/'+uid+'/attempts');
+    const snap=await col.orderBy('at','desc').limit(500).get();
+    if(done)return; done=true;clearTimeout(timer);
+    hist=snap.docs.map(d=>d.data()).filter(Boolean);
+    histState='db';
+  }catch(e){
+    if(done)return; done=true;clearTimeout(timer);
+    col=null;loadLocalHist();histState='local';
+  }
+  refresh();
+}
+function persist(a){
+  const i=hist.findIndex(x=>x.id===a.id);
+  if(i>=0)hist[i]=a;else hist.unshift(a);
+  if(col){const copy=JSON.parse(JSON.stringify(a));writeChain=writeChain.then(()=>col.doc(a.id).set(copy)).catch(()=>{});}
+  else saveLocalHist();
+}
+function refresh(){if(view==='home')home();}
+
+/* ---------- Bilan ---------- */
+function attemptStatus(a){
+  if(a.status==='terminé')return a.passed?'ok':'ko';
+  if(run&&run.att&&run.att.id===a.id)return 'cur';
+  return 'ab';
+}
+function chip(a){
+  const s=attemptStatus(a);
+  const txt={ok:'Réussi',ko:'Pas réussi',ab:`Arrêté à ${a.answered}/${a.n}`,cur:'En cours'}[s];
+  return `<span class="chip ${s}">${txt}</span>`;
+}
+function statsFor(list){
+  const st={n:list.length,fin:0,ok:0,ko:0,ab:0,best:null,last:null};
+  list.forEach(a=>{const s=attemptStatus(a);if(s==='ok'){st.ok++;st.fin++;}else if(s==='ko'){st.ko++;st.fin++;}else if(s==='ab')st.ab++;
+    if(a.status==='terminé'){st.best=Math.max(st.best??0,a.pct);if(st.last==null)st.last=a.pct;}});
+  return st;
+}
+
+function home(){
+  view='home';run=null;
+  const counts={};ITEMS.forEach(it=>counts[it.t]=(counts[it.t]||0)+1);
+  const missed=store.missed.filter(id=>BYID[id]);
+  const byKey={};hist.forEach(a=>{(byKey[a.key]=byKey[a.key]||[]).push(a);});
+  const all=statsFor(hist);
+  let h=`<div class="stack">
+  <div class="intro"><span class="eyebrow">Inspection intérieure par drone · entraînement</span>
+  <h1>Mon QCM de découverte client</h1>
+  <p>${ITEMS.length} questions tirées du livret inspecteur, du livret culture métier, de la fiche « ce que je peux dire » et de Repère. Après chaque réponse : juste ou faux, la bonne réponse et pourquoi. <strong>Seuil de réussite : ${PASS} %.</strong></p></div>`;
+
+  h+=`<div class="panel stack"><div class="topbar"><h2>Mon bilan</h2><span class="note">${histState==='loading'?'Chargement…':histState==='db'?'Sauvegardé sur mon compte':'Sur cet appareil'}</span></div>`;
+  if(hist.length){
+    h+=`<div class="kpis">
+      <div><b>${all.n}</b><span>séries commencées</span></div>
+      <div><b>${all.fin}</b><span>terminées</span></div>
+      <div class="ok"><b>${all.ok}</b><span>réussies</span></div>
+      <div class="ko"><b>${all.ko}</b><span>pas réussies</span></div>
+      <div><b>${all.ab}</b><span>arrêtées en cours</span></div>
+      <div><b>${all.fin?Math.round(all.ok/all.fin*100)+' %':'–'}</b><span>taux de réussite</span></div>
+    </div>`;
+  }else if(histState!=='loading'){
+    h+=`<p class="note">Aucune série encore enregistrée. Chaque série que vous commencez apparaîtra ici : terminée ou non, réussie ou non, avec toutes vos réponses.</p>`;
+  }
+  h+=`</div>`;
+
+  function meta(key,qc){
+    const st=statsFor(byKey[key]||[]);
+    let m=qc!=null?`${qc} q.`:'';
+    if(st.n){m+=`${m?' · ':''}${st.n} fois · ${st.ok} réussie${st.ok>1?'s':''}`;}
+    const badge=st.best==null?'':`<span class="best ${st.best>=PASS?'hi':'lo'}">${st.best} %</span>`;
+    return m+badge;
+  }
+  h+=`<div class="tlist">
+    <button class="tcard primary" id="b-quick"><span class="tname">Série rapide · 15 questions au hasard</span><span class="tmeta">${meta('quick')}</span></button>
+    <button class="tcard" id="b-all"><span class="tname">Tout le QCM</span><span class="tmeta">${meta('all',ITEMS.length)}</span></button>`;
+  if(missed.length)h+=`<button class="tcard" id="b-missed"><span class="tname">Revoir mes ${missed.length} erreur${missed.length>1?'s':''}</span><span class="tmeta">${meta('missed')}</span></button>`;
+  h+=`</div><h2 style="margin-top:8px">Par thème</h2><div class="tlist">`;
+  for(const k in THEMES){h+=`<button class="tcard" data-t="${k}"><span class="tname">${esc(THEMES[k])}</span><span class="tmeta">${meta(k,counts[k]||0)}</span></button>`;}
+  h+=`</div>`;
+
+  if(hist.length){
+    const show=hist.slice(0,20);
+    h+=`<h2 style="margin-top:8px">Mon historique</h2><div class="hlist">`;
+    show.forEach(a=>{h+=`<button class="hrow" data-h="${esc(a.id)}"><span class="hl"><span class="tname">${esc(a.label)}</span><span class="note">${fmtDate(a.at)}</span></span><span class="hr">${chip(a)}<span class="note">${a.good}/${a.answered} juste${a.good>1?'s':''}${a.status==='terminé'?' · '+a.pct+' %':''}</span></span></button>`;});
+    h+=`</div>`;
+    if(hist.length>20)h+=`<p class="note">Les 20 dernières séries sont affichées sur ${hist.length}.</p>`;
+  }
+  h+=`<p class="note">${histState==='db'?'Votre historique est gardé sur votre compte : il vous suit sur téléphone et ordinateur, et vous seul pouvez le lire.':histState==='local'?'Historique gardé sur cet appareil seulement (la sauvegarde sur votre compte n\'est pas disponible ici).':''} Situations fictives, pour l'entraînement.</p></div>`;
+  app.innerHTML=h;
+  document.getElementById('b-quick').onclick=()=>start(shuffle(ITEMS).slice(0,15),'quick');
+  document.getElementById('b-all').onclick=()=>start(shuffle(ITEMS),'all');
+  const bm=document.getElementById('b-missed');
+  if(bm)bm.onclick=()=>start(shuffle(ITEMS.filter(it=>missed.includes(it.id))),'missed');
+  app.querySelectorAll('.tcard[data-t]').forEach(b=>b.onclick=()=>start(shuffle(ITEMS.filter(it=>it.t===b.dataset.t)),b.dataset.t));
+  app.querySelectorAll('.hrow').forEach(b=>b.onclick=()=>detail(b.dataset.h));
+}
+
+/* ---------- Détail d'une série archivée ---------- */
+function detail(id){
+  view='detail';
+  const a=hist.find(x=>x.id===id);if(!a)return home();
+  let h=`<div class="stack"><div class="topbar"><button class="link" id="b-home">← Accueil</button>${chip(a)}</div>
+  <span class="eyebrow">${fmtDate(a.at)}</span><h1 style="font-size:24px">${esc(a.label)}</h1>
+  <p>${a.good} juste${a.good>1?'s':''} sur ${a.answered} réponse${a.answered>1?'s':''}${a.answered<a.n?` (série de ${a.n} questions, arrêtée avant la fin)`:''}${a.status==='terminé'?` · <strong>${a.pct} %</strong>`:''}</p>
+  <div class="panel"><div class="miss">`;
+  (a.ans||[]).forEach((x,i)=>{const it=BYID[x.q];
+    h+=`<div class="item"><span class="eyebrow">${i+1} · ${x.ok?'<span style="color:var(--ok)">Juste</span>':'<span style="color:var(--ko)">Faux</span>'}</span><span>${it?esc(it.q):'Question modifiée depuis'}</span><span>Ma réponse : ${esc(x.c||'')}</span>${!x.ok&&it?`<span><b>✓</b> ${esc(it.good)}</span>`:''}</div>`;});
+  h+=`</div></div>`;
+  const wrong=(a.ans||[]).filter(x=>!x.ok&&BYID[x.q]).map(x=>BYID[x.q]);
+  if(wrong.length)h+=`<button class="btn" id="b-redo">Refaire les ${wrong.length} erreur${wrong.length>1?'s':''} de cette série</button>`;
+  const same=(a.ans||[]).map(x=>BYID[x.q]).filter(Boolean);
+  if(same.length)h+=`<button class="btn ghost" id="b-again">Rejouer les mêmes questions</button>`;
+  h+=`</div>`;
+  app.innerHTML=h;
+  document.getElementById('b-home').onclick=home;
+  const rd=document.getElementById('b-redo');if(rd)rd.onclick=()=>start(shuffle(wrong),'missed');
+  const ag=document.getElementById('b-again');if(ag)ag.onclick=()=>start(shuffle(same),a.key);
+  window.scrollTo(0,0);
+}
+
+/* ---------- Jouer ---------- */
+function start(list,key){
+  view='play';
+  const att={id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),key,label:KEYLABEL[key]||key,n:list.length,at:new Date().toISOString(),answered:0,good:0,status:'en cours',pct:0,passed:false,ans:[]};
+  run={list:list.map(it=>({it,opts:shuffle([it.good,...it.bad])})),i:0,res:[],key,theme:THEMES[key]?key:null,att};
+  show();
+}
+function show(){
+  const r=run, cur=r.list[r.i], it=cur.it;
+  const good=r.res.filter(x=>x).length;
+  let seg='';
+  if(r.list.length<=40){for(let k=0;k<r.list.length;k++){seg+=`<span class="${k<r.res.length?(r.res[k]?'ok':'ko'):(k===r.i?'cur':'')}"></span>`;}}
+  else{const pct=Math.round(r.i/r.list.length*100);seg=`<span class="ok" style="flex:${pct}"></span><span style="flex:${100-pct}"></span>`;}
+  let h=`<div class="stack">
+  <div class="topbar"><button class="link" id="b-quit">← Accueil</button><span class="note" id="cnt">${r.i+1} / ${r.list.length} · ${good} juste${good>1?'s':''} · objectif ${PASS} %</span></div>
+  <div class="viroles" aria-hidden="true">${seg}</div>
+  <span class="eyebrow">${esc(THEMES[it.t])}</span>
+  <p class="qtext">${esc(it.q)}</p>
+  <div class="choices">`;
+  cur.opts.forEach((o,k)=>{h+=`<button class="choice" data-k="${k}"><span class="l">${'ABCD'[k]}</span><span class="t">${esc(o)}</span></button>`;});
+  h+=`</div><div id="fb"></div></div>`;
+  app.innerHTML=h;
+  document.getElementById('b-quit').onclick=home;
+  app.querySelectorAll('.choice').forEach(b=>b.onclick=()=>answer(+b.dataset.k));
+  window.scrollTo(0,0);
+}
+function answer(k){
+  const r=run, cur=r.list[r.i], it=cur.it;
+  const ok=cur.opts[k]===it.good;
+  r.res.push(ok);
+  const idx=store.missed.indexOf(it.id);
+  if(ok&&idx>=0)store.missed.splice(idx,1);
+  if(!ok&&idx<0)store.missed.push(it.id);
+  save();
+  const g=r.res.filter(x=>x).length;
+  const a=r.att;a.ans.push({q:it.id,c:cur.opts[k],ok});a.answered=r.res.length;a.good=g;
+  const last=r.i===r.list.length-1;
+  if(last){a.status='terminé';a.pct=Math.round(g/a.n*100);a.passed=a.pct>=PASS;a.endAt=new Date().toISOString();}
+  persist(a);
+  document.getElementById('cnt').textContent=`${r.i+1} / ${r.list.length} · ${g} juste${g>1?'s':''} · objectif ${PASS} %`;
+  const segs=app.querySelectorAll('.viroles span');if(r.list.length<=40&&segs[r.i]){segs[r.i].className=ok?'ok':'ko';}
+  app.querySelectorAll('.choice').forEach((b,j)=>{
+    b.disabled=true;
+    if(cur.opts[j]===it.good)b.classList.add('ok');
+    else if(j===k)b.classList.add('ko');
+    else b.classList.add('dim');
+  });
+  const fb=document.getElementById('fb');
+  fb.innerHTML=`<div class="verdict ${ok?'ok':'ko'}" role="status">
+    <h3>${ok?'Juste':'Faux'}</h3>
+    ${ok?'':`<p><strong>La bonne réponse :</strong> ${esc(it.good)}</p>`}
+    <p>${esc(it.e)}</p>
+    <p class="src">Source : ${esc(it.s)}</p>
+  </div>
+  <div style="margin-top:12px"><button class="btn" id="b-next">${last?'Voir mon score':'Question suivante'}</button></div>`;
+  const nx=document.getElementById('b-next');
+  nx.onclick=()=>{if(last)end();else{r.i++;show();}};
+  fb.scrollIntoView({behavior:'smooth',block:'nearest'});
+  nx.focus({preventScroll:true});
+}
+function end(){
+  view='end';
+  const r=run, n=r.list.length, good=r.res.filter(x=>x).length, pct=Math.round(good/n*100);
+  if(r.theme){store.best[r.theme]=Math.max(store.best[r.theme]||0,pct);}
+  const per={};
+  r.list.forEach((c,i)=>{const t=c.it.t;per[t]=per[t]||{g:0,n:0};per[t].n++;if(r.res[i])per[t].g++;});
+  save();
+  const passed=pct>=PASS;const need=Math.ceil(n*PASS/100);
+  const prev=hist.filter(a=>a.key===r.key);const st=statsFor(prev);
+  const msg=passed?(pct>=95?'Prêt pour le rendez-vous.':'Revoyez les quelques points manqués ci-dessous.'):`Il fallait ${need} bonnes réponses sur ${n}. Relisez les points ci-dessous, puis refaites vos erreurs.`;
+  let h=`<div class="stack">
+  <div class="topbar"><button class="link" id="b-home">← Accueil</button><span class="note">${esc(r.att.label)}</span></div>
+  <div class="verdict ${passed?'ok':'ko'}"><h3>${passed?'Réussi':'Pas encore réussi'}</h3><p>Seuil de réussite : ${PASS} %. Votre score : ${pct} %.</p><p class="note">Ce questionnaire : ${st.n} fois commencé, ${st.ok} réussi${st.ok>1?'s':''}, ${st.ko} pas réussi${st.ko>1?'s':''}, ${st.ab} arrêté${st.ab>1?'s':''} en cours.</p></div>
+  <div class="panel stack"><span class="eyebrow">Mon score</span><div class="score">${good}<span style="font-size:32px;color:var(--muted)"> / ${n}</span></div><p><strong>${pct} %</strong> · ${msg}</p></div>`;
+  const keys=Object.keys(per);
+  if(keys.length>1){
+    h+=`<div class="panel stack"><h2>Par thème</h2><div class="bars">`;
+    keys.sort((a,b)=>per[a].g/per[a].n-per[b].g/per[b].n).forEach(t=>{const p=Math.round(per[t].g/per[t].n*100);
+      h+=`<div class="bar"><span>${esc(THEMES[t])}</span><span class="n">${per[t].g}/${per[t].n} · ${p>=PASS?'réussi':'à revoir'}</span><div class="track"><div class="fill" style="width:${p}%;background:${p>=PASS?'var(--ok)':p>=50?'var(--lamp)':'var(--ko)'}"></div></div></div>`;});
+    h+=`</div></div>`;
+  }
+  // Préconisations : thèmes sous le seuil dans cette série, puis thèmes souvent ratés dans l'historique
+  const weak=Object.keys(per).filter(t=>per[t].g/per[t].n*100<PASS).sort((a,b)=>per[a].g/per[a].n-per[b].g/per[b].n);
+  const histMiss={};hist.forEach(a=>(a.ans||[]).forEach(x=>{const t=(x.q||'').split('-')[0];if(!THEMES[t])return;histMiss[t]=histMiss[t]||{k:0,n:0};histMiss[t].n++;if(!x.ok)histMiss[t].k++;}));
+  const chronic=Object.keys(histMiss).filter(t=>histMiss[t].n>=5&&histMiss[t].k/histMiss[t].n>0.2&&!weak.includes(t)).sort((a,b)=>histMiss[b].k/histMiss[b].n-histMiss[a].k/histMiss[a].n).slice(0,3);
+  h+=`<div class="panel stack"><h2>Mes préconisations</h2>`;
+  if(!weak.length&&!chronic.length){
+    h+=`<p>Aucun thème sous ${PASS} % dans cette série. Prochaine étape : ${r.key==='all'?'refaites le QCM complet dans une semaine pour vérifier que c\'est acquis.':'passez au QCM complet, ou à la série rapide pour garder le rythme.'}</p>`;
+  }else{
+    h+=`<ol class="recos">`;
+    weak.forEach(t=>{const p=Math.round(per[t].g/per[t].n*100);const tp=TIPS[t]||['',''];
+      h+=`<li><b>${esc(THEMES[t])}</b> <span class="chip ko">${per[t].g}/${per[t].n} · ${p} %</span><span>À relire : ${esc(tp[0])}.</span><span>À retenir : ${esc(tp[1])}</span><button class="link" data-retheme="${t}">Refaire ce thème →</button></li>`;});
+    chronic.forEach(t=>{const m=histMiss[t];const tp=TIPS[t]||['',''];
+      h+=`<li><b>${esc(THEMES[t])}</b> <span class="chip ab">souvent raté : ${m.k} erreur${m.k>1?'s':''} sur ${m.n}</span><span>À relire : ${esc(tp[0])}.</span><button class="link" data-retheme="${t}">Refaire ce thème →</button></li>`;});
+    h+=`</ol><p class="note">Méthode : relisez la source, refaites vos erreurs tout de suite, puis refaites le thème le lendemain. Il est acquis quand vous le réussissez deux fois de suite.</p>`;
+  }
+  h+=`</div>`;
+  const wrong=r.list.filter((c,i)=>!r.res[i]);
+  if(wrong.length){
+    h+=`<div class="panel stack"><h2>À retenir</h2><div class="miss">`;
+    wrong.forEach(c=>{h+=`<div class="item"><span>${esc(c.it.q)}</span><span><b>✓</b> ${esc(c.it.good)}</span><span class="note">${esc(c.it.e)}</span></div>`;});
+    h+=`</div></div><button class="btn" id="b-redo">Refaire mes ${wrong.length} erreur${wrong.length>1?'s':''}</button>`;
+  }
+  h+=`<button class="btn ghost" id="b-again">Recommencer ce questionnaire</button></div>`;
+  app.innerHTML=h;
+  document.getElementById('b-home').onclick=home;
+  const rd=document.getElementById('b-redo');
+  if(rd)rd.onclick=()=>start(shuffle(wrong.map(c=>c.it)),'missed');
+  app.querySelectorAll('[data-retheme]').forEach(x=>x.onclick=()=>{const t=x.dataset.retheme;start(shuffle(ITEMS.filter(it=>it.t===t)),t);});
+  document.getElementById('b-again').onclick=()=>{
+    const k=r.key;const list=k==='quick'?shuffle(ITEMS).slice(0,15):k==='all'?shuffle(ITEMS):THEMES[k]?shuffle(ITEMS.filter(it=>it.t===k)):shuffle(r.list.map(c=>c.it));
+    start(list,k);};
+  window.scrollTo(0,0);
+}
+home();
+initHist();
+})();
+</script>
+
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>

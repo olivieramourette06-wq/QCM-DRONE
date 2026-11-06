@@ -196,3 +196,12 @@ details.danger summary{cursor:pointer;color:var(--m);font-weight:600}
 #toast{display:flex;align-items:center;gap:14px}
 #toast[hidden]{display:none}
 .toast-btn{background:none;border:0;color:#f5b82e;font-weight:800;font-size:15px;padding:6px 4px;cursor:pointer}
+
+/* adresse et trajet */
+.fld [data-a="voie"]{margin-bottom:8px}
+.cpville{grid-template-columns:120px 1fr}
+.trajet{margin-top:10px;font-size:15px;line-height:1.45}
+.trajet small{color:var(--m)}
+details.corr{margin-top:8px}
+details.corr summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px;padding:6px 0}
+details.corr .btn{width:100%;margin-top:6px}

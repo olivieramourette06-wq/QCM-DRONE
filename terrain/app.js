@@ -30,8 +30,9 @@ function save(now) {
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-function toast(t, ms = 2200) {
+function toast(t, ms = 2200, action, fn) {
   const el = $('#toast'); el.textContent = t; el.hidden = false;
+  if (action) { const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-btn'; b.textContent = action; b.onclick = () => { el.hidden = true; fn(); }; el.appendChild(b); }
   clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, ms);
 }
 
@@ -232,14 +233,54 @@ function vueAccueil() {
     ${list.length ? `<input class="search" type="search" placeholder="Rechercher un client, une commune…" id="search">` : ''}
     <div id="list">${list.map(d => {
       const sec = SECTEURS[d.secteur], e = etat(d);
-      return `<a class="card dossier" href="#/d/${d.id}/q" data-s="${esc((d.q.client || '') + ' ' + (d.q.adresse || '') + ' ' + sec.nom).toLowerCase()}">
+      return `<div class="swipe" data-id="${d.id}" data-s="${esc((d.q.client || '') + ' ' + (d.q.adresse || '') + ' ' + sec.nom).toLowerCase()}">
+        <button type="button" class="del del-l" data-del="${d.id}">🗑<span>Supprimer</span></button><button type="button" class="del del-r" data-del="${d.id}">🗑<span>Supprimer</span></button>
+        <a class="card dossier" href="#/d/${d.id}/q" draggable="false">
         <span class="ic">${sec.icone}</span>
         <span class="grow"><b>${esc(d.q.client || 'Client sans nom')}</b><small>${esc(sec.nom)}${d.bon.num ? ' · ' + esc(d.bon.num) : ''} · ${frDate(d.bon.date)}</small>
           <span class="chips">${(() => { const v = fais(d).niveau; return `<span class="chip c-${v}">${VERDICT[v][1]} ${VERDICT[v][0]}</span>`; })()}<span class="chip">Questionnaire ${e.rep}/${e.tot}</span>${e.total ? `<span class="chip">${eur(e.total)} HT</span>` : ''}${d.bon.signe ? '<span class="chip ok">Bon signé</span>' : d.bon.num ? '<span class="chip warn">Bon en cours</span>' : ''}</span></span>
-        <span class="chev">›</span></a>`;
+        <span class="chev">›</span></a></div>`;
     }).join('') || `<div class="empty"><p><b>Aucun dossier pour l’instant.</b></p><p>Un dossier suit une mission du premier appel à la signature : le questionnaire préremplit le devis, puis le bon d’intervention, que le client signe au doigt sur place.</p></div>`}</div>
+    ${list.length ? '<p class="foot-note">Astuce : fais glisser un dossier vers la gauche ou la droite pour le supprimer.</p>' : ''}
     <p class="foot-note">Les dossiers restent sur cet appareil : rien n’est envoyé en ligne. Pense à faire une sauvegarde de temps en temps (⚙︎).</p>`;
-  const s = $('#search'); if (s) s.oninput = () => { const t = s.value.toLowerCase().trim(); $$('.dossier').forEach(c => c.hidden = t && !c.dataset.s.includes(t)); };
+  const s = $('#search'); if (s) s.oninput = () => { const t = s.value.toLowerCase().trim(); $$('.swipe').forEach(c => c.hidden = t && !c.dataset.s.includes(t)); };
+  $$('.swipe').forEach(glisser);
+  $$('[data-del]').forEach(b => b.onclick = () => supprimer(b.dataset.del));
+}
+
+/* Glisser un dossier vers la gauche ou la droite fait apparaître « Supprimer ». */
+const OUVERT = 96;
+function fermerSwipes(sauf) { $$('.swipe.open').forEach(w => { if (w !== sauf) { w.classList.remove('open'); $('.dossier', w).style.transform = ''; } }); }
+function glisser(w) {
+  const c = $('.dossier', w); let x0 = 0, y0 = 0, dx = 0, base = 0, mode = null, id = null;
+  c.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; mode = null;
+    base = w.classList.contains('open') ? (w.dataset.side === 'l' ? OUVERT : -OUVERT) : 0; c.style.transition = 'none'; });
+  c.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!mode) { if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my)) { mode = 'x'; fermerSwipes(w); try { c.setPointerCapture(id); } catch (_) {} } else if (Math.abs(my) > 8) { mode = 'y'; } }
+    if (mode !== 'x') return;
+    w.classList.add('drag'); dx = Math.max(-170, Math.min(170, base + mx)); w.dataset.side = dx > 0 ? 'l' : 'r'; c.style.transform = `translateX(${dx}px)`;
+  });
+  const fin = e => {
+    if (e.pointerId !== id) return; id = null; c.style.transition = ''; setTimeout(() => w.classList.remove('drag'), 220);
+    if (mode !== 'x') return;
+    if (Math.abs(dx) > 150) { c.style.transform = `translateX(${dx > 0 ? '110%' : '-110%'})`; setTimeout(() => supprimer(w.dataset.id), 180); return; }
+    if (Math.abs(dx) > 50) { w.classList.add('open'); c.style.transform = `translateX(${dx > 0 ? OUVERT : -OUVERT}px)`; }
+    else { w.classList.remove('open'); c.style.transform = ''; }
+  };
+  c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', fin);
+  c.addEventListener('click', e => { if (mode === 'x' || w.classList.contains('open')) { e.preventDefault(); if (mode !== 'x') { w.classList.remove('open'); c.style.transform = ''; } } mode = null; });
+}
+let corbeille = null;
+function supprimer(id) {
+  const i = S.dossiers.findIndex(d => d.id === id); if (i < 0) return;
+  corbeille = {d: S.dossiers[i], i};
+  S.dossiers.splice(i, 1); save(true); vueAccueil();
+  const nom = corbeille.d.q.client || 'Client sans nom';
+  toast(`« ${nom} » supprimé`, 6000, 'Annuler', () => {
+    if (!corbeille) return; S.dossiers.splice(Math.min(corbeille.i, S.dossiers.length), 0, corbeille.d); corbeille = null; save(true); vueAccueil(); toast('Dossier rétabli');
+  });
 }
 
 function vueNouveau() {

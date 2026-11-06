@@ -306,6 +306,9 @@ function champ(f, d) {
   if (f.type === 'radio' || f.type === 'multi') {
     const sel = f.type === 'multi' ? (v || []) : [v];
     body = `<div class="opts">${f.o.map(o => `<label class="opt"><input type="${f.type === 'multi' ? 'checkbox' : 'radio'}" name="${name}" value="${esc(o)}" ${sel.includes(o) ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>`;
+    const note = d.q[f.id + '__note'] || '';
+    body += `<button type="button" class="plus" data-note="${f.id}" ${note ? 'hidden' : ''}>＋ Préciser</button>
+      <div class="notebox" ${note ? '' : 'hidden'}><textarea rows="2" data-notein="${f.id}" placeholder="Décris la réponse du client avec ses mots…">${esc(note)}</textarea></div>`;
     return `<fieldset class="fld" data-id="${f.id}"><legend>${head}</legend>${body}</fieldset>`;
   }
   if (f.type === 'qty') {
@@ -357,8 +360,11 @@ function paneQ(d, el) {
   const set = (k, v) => { d.q[k] = v; if (d.bon.signe) return; touch(d); deps(); };
   sec.sections.forEach(s => s.f.forEach(f => {
     const w = $(`[data-id="${f.id}"]`, el);
-    if (f.type === 'radio') $$('input', w).forEach(i => i.onchange = () => set(f.id, i.value));
-    else if (f.type === 'multi') $$('input', w).forEach(i => i.onchange = () => set(f.id, $$('input:checked', w).map(x => x.value)));
+    const nb = $('[data-note]', w);
+    if (nb) { nb.onclick = () => { nb.hidden = true; const bx = nb.nextElementSibling; bx.hidden = false; $('textarea', bx).focus(); };
+      $('[data-notein]', w).oninput = e => set(f.id + '__note', e.target.value.trim() ? e.target.value : ''); }
+    if (f.type === 'radio') $$('input[type=radio]', w).forEach(i => i.onchange = () => set(f.id, i.value));
+    else if (f.type === 'multi') $$('input[type=checkbox]', w).forEach(i => i.onchange = () => set(f.id, $$('input:checked', w).map(x => x.value)));
     else if (f.type === 'qty') wireSteppers(w, (id, n) => { const q = Object.assign({}, d.q.qty || {}); q[id.slice(4)] = n; set('qty', q); });
     else if (f.type === 'dims') $$('input', w).forEach(i => i.oninput = () => { const o = Object.assign({}, d.q.ouv || {}); o[i.dataset.k] = i.value; set('ouv', o); });
     else { const i = $('input,textarea', w); i.oninput = () => set(f.id, f.type === 'num' ? i.value : i.value); }
@@ -624,8 +630,9 @@ function htmlQuestionnaire(d) {
     const v = q[f.id];
     if (f.type === 'qty') return sec.items.filter(o => n0((v || {})[o.id])).map(o => `${n0(v[o.id])} × ${esc(o.nm)}`).join('<br>');
     if (f.type === 'dims') return v && (v.l || v.h) ? `${esc(v.l || '?')} × ${esc(v.h || '?')} cm` : '';
-    if (Array.isArray(v)) return esc(v.join(', '));
-    return v !== undefined && v !== '' ? esc(v) + (f.u ? ' ' + esc(f.u) : '') : '';
+    const nt = q[f.id + '__note'] ? `<div class="pnt">Précision : ${esc(q[f.id + '__note'])}</div>` : '';
+    if (Array.isArray(v)) return esc(v.join(', ')) + nt;
+    return (v !== undefined && v !== '' ? esc(v) + (f.u ? ' ' + esc(f.u) : '') : '') + nt;
   };
   return `<section class="pp pq"><div class="ptop"><div><div class="ptag">${soc} · QUESTIONNAIRE · ${esc(sec.nom.toUpperCase())}</div><h1>Préparons votre devis</h1></div><div class="pnum">Rempli le ${frDate(today())}</div></div>
     ${(() => { const v = fais(d); return `<div class="pnote pv-${v.niveau}"><b>${VERDICT[v.niveau][0]}</b>${v.raisons.filter(r => r.n !== 'ok').map(r => '<br>· ' + esc(r.t)).join('')}</div>`; })()}

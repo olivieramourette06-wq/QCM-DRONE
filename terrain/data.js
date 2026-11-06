@@ -29,20 +29,29 @@ const ITEMS_BAT = [
   {id:'ent',   nm:"Réseaux en hauteur d'entrepôt (par tranche de 500 m²)", u:1, court:'Réseaux entrepôt (tranche 500 m²)'},
 ];
 
+
+/* Questions du cadre de la mission, communes aux trois secteurs : elles décident du feu vert / orange / rouge. */
+const CADRE = {t:'Le cadre de la mission', fais:true, f:[
+  {id:'sinistre', type:'radio', o:YN3, l:'L’inspection fait-elle suite à un sinistre (dégât des eaux, choc, incendie) ou à une expertise ?'},
+  {id:'attente', type:'radio', o:YN3, l:'Le client attend-il une mesure (épaisseur, dimensions), un avis sur l’état ou un certificat ?', h:'Tu montres et tu situes ; tu ne mesures pas et tu ne qualifies pas.'},
+  {id:'delai', type:'radio', o:['plus de 3 semaines','1 à 3 semaines','sous 72 h (urgence)'], l:'Délai souhaité'},
+  {id:'route', type:'radio', o:['moins de 1 h 30','1 h 30 à 3 h','plus de 3 h'], l:'Temps de route depuis Le Cannet'},
+  {id:'vendredi', type:'radio', o:YN3, l:'L’intervention peut-elle avoir lieu un vendredi ?', h:'Pendant les 2 ans à 80 %, ton jour libre est le vendredi.'},
+]};
+
 const SECTEURS = {
   agri: {
     nom: 'Agricole', icone: '🍇', mot: 'cuve', mots: 'cuves',
     accroche: 'Caves, coopératives, moulins, réserves d’eau',
-    alerte: a => ['q1','q2','q4','q5'].some(k => a[k] === 'Non') || a.q3 === 'Oui',
-    alerteTxt: 'Un « non » aux questions 1, 2, 4 ou 5, ou un « oui » à la question 3 : appeler le client avant d’aller plus loin.',
     sections: [
-      {t:'Avant tout : 5 questions', f:[
+      {t:'Avant tout : 5 questions', fais:true, f:[
         {id:'q1', type:'radio', o:YN3, l:'Le drone peut-il entrer par l’ouverture et voler uniquement à l’intérieur de la cuve ?'},
         {id:'q2', type:'radio', o:YN3, l:'La plus petite ouverture fait-elle au moins 40 cm ?', h:'45 cm et plus : passage confortable'},
         {id:'q3', type:'radio', o:YN3, l:'Y a-t-il des poussières (grain, farine) ou une zone classée ATEX ?'},
         {id:'q4', type:'radio', o:YN3, l:'Les cuves seront-elles vides et nettoyées le jour de l’intervention ?'},
         {id:'q5', type:'radio', o:YN3, l:'Une personne de votre équipe peut-elle rester à l’ouverture pendant le vol ?'},
       ]},
+      CADRE,
       {t:'Le client', f:[
         {id:'client', type:'text', l:'Cave / exploitation'},
         {id:'contact', type:'text', l:'Interlocuteur'},
@@ -88,16 +97,15 @@ const SECTEURS = {
   indus: {
     nom: 'Industriel', icone: '🏭', mot: 'ouvrage', mots: 'ouvrages', items: ITEMS_INDUS,
     accroche: 'Chaufferies, cuves de process, fabricants de cuves, réservoirs',
-    alerte: a => ['q1','q2','q4','q5'].some(k => a[k] === 'Non') || a.q3 === 'Oui',
-    alerteTxt: 'Un « non » aux questions 1, 2, 4 ou 5, ou un « oui » à la question 3 : appeler le client avant d’aller plus loin.',
     sections: [
-      {t:'Avant tout : 5 questions', f:[
+      {t:'Avant tout : 5 questions', fais:true, f:[
         {id:'q1', type:'radio', o:YN3, l:'Le drone peut-il entrer par l’ouverture et voler uniquement à l’intérieur de l’ouvrage ?'},
         {id:'q2', type:'radio', o:YN3, l:'Le trou d’homme ou l’ouverture fait-il au moins 40 cm ?', h:'45 cm et plus : passage confortable'},
         {id:'q3', type:'radio', o:YN3, l:'La zone est-elle classée ATEX (gaz, vapeurs, poussières combustibles) ?'},
         {id:'q4', type:'radio', o:YN3, l:'L’ouvrage sera-t-il à l’arrêt, consigné, vidé et refroidi ?'},
         {id:'q5', type:'radio', o:YN3, l:'Un surveillant du site peut-il rester à l’ouverture pendant le vol ?'},
       ]},
+      CADRE,
       {t:'Le client et le site', f:[
         {id:'client', type:'text', l:'Entreprise / site'},
         {id:'contact', type:'text', l:'Interlocuteur et fonction'},
@@ -143,16 +151,15 @@ const SECTEURS = {
   bat: {
     nom: 'Bâtiments et ouvrages', icone: '🏛️', mot: 'volume', mots: 'volumes', items: ITEMS_BAT,
     accroche: 'Ouvrages d’art, charpentes, caves voûtées, galeries, avant travaux',
-    alerte: a => ['q1','q2','q3','q4','q5'].some(k => a[k] === 'Non'),
-    alerteTxt: 'Un « non » à l’une des 5 questions : appeler le client avant d’aller plus loin.',
     sections: [
-      {t:'Avant tout : 5 questions', f:[
+      {t:'Avant tout : 5 questions', fais:true, f:[
         {id:'q1', type:'radio', o:YN3, l:'Le drone peut-il entrer par une trappe ou une porte et voler uniquement à l’intérieur du volume ?'},
         {id:'q2', type:'radio', o:YN3, l:'La trappe ou l’ouverture fait-elle au moins 40 cm ?', h:'45 cm et plus : passage confortable'},
         {id:'q3', type:'radio', o:YN3, l:'Le repérage amiante est-il fait, sans flocage ni matériau friable non traité dans les zones à survoler ?'},
         {id:'q4', type:'radio', o:YN3, l:'Le bâtiment sera-t-il vide, ou la zone au sol fermée, pendant le vol ?'},
         {id:'q5', type:'radio', o:YN3, l:'Le gestionnaire donnera-t-il son accord écrit et ouvrira-t-il les accès ?'},
       ]},
+      CADRE,
       {t:'Le client et l’ouvrage', f:[
         {id:'client', type:'text', l:'Bureau d’études / entreprise'},
         {id:'contact', type:'text', l:'Interlocuteur et fonction'},
@@ -204,3 +211,93 @@ const MOTS_INTERDITS = ['corrosion','corrodé','corrodée','rouille','rouillé',
   'diagnostic','dangereux','grave','urgent','solidité','rupture','percé','percée','trou de corrosion'];
 
 const MATERIAUX_BON = ['inox','acier','béton','polyester','autre'];
+
+/* ---------- Faisabilité : le cahier des charges traduit en feu vert / orange / rouge ----------
+   n = 'ok' (vert), 'warn' (orange, sous réserve), 'bad' (rouge, exclu). f = champ concerné. */
+function faisabilite(secteur, a) {
+  const R = [], add = (n, t, f) => R.push({n, t, f});
+  const has = k => a[k] !== undefined && a[k] !== '' && !(Array.isArray(a[k]) && !a[k].length);
+  const inc = (k, v) => (a[k] || []).includes(v);
+  const manque = [];
+  const ask = (k, lib) => { if (!has(k)) manque.push(lib); };
+  const nsp = (k, t) => { if (a[k] === 'Je ne sais pas') add('warn', t, k); };
+
+  // 1. Vol uniquement à l'intérieur
+  if (a.q1 === 'Non') add('bad', 'Le drone doit entrer par l’ouverture et voler uniquement à l’intérieur : décollage et vol dehors exclus (drone sans classe).', 'q1');
+  nsp('q1', 'Vol uniquement à l’intérieur : à confirmer avec le client.'); ask('q1', 'vol à l’intérieur');
+
+  // 2. Ouverture : cage obligatoire, 40 cm minimum, 45 cm confortable
+  const o = a.ouv || {}, l = +o.l, h = +o.h, m = l && h ? Math.min(l, h) : (l || h || 0);
+  if (m) {
+    if (m < 40) add('bad', `Plus petite ouverture ${m} cm : le Stereo 3 avec sa cage ne passe pas (40 cm minimum).`, 'ouv');
+    else if (m < 45) add('warn', `Ouverture de ${m} cm : passage serré, à valider sur place (majoration « accès serré »).`, 'ouv');
+    else add('ok', `Ouverture de ${m} cm : passage confortable.`, 'ouv');
+  } else {
+    if (a.q2 === 'Non') add('bad', 'Ouverture de moins de 40 cm : le Stereo 3 avec sa cage ne passe pas.', 'q2');
+    else if (a.q2 === 'Oui') add('warn', 'Ouverture d’au moins 40 cm annoncée : demander les dimensions exactes (45 cm et plus = confortable).', 'ouv');
+    else add('warn', 'Faire mesurer la plus petite ouverture (largeur × hauteur).', 'ouv');
+  }
+
+  if (secteur === 'bat') {
+    if (a.q3 === 'Non') add('bad', 'Repérage amiante absent ou flocage / matériau friable non traité : pas de vol.', 'q3');
+    nsp('q3', 'Repérage amiante : à obtenir avant tout devis.'); ask('q3', 'repérage amiante');
+    if (a.q4 === 'Non') add('bad', 'Le bâtiment ne sera ni vide ni fermé au sol : pas de vol au-dessus de personnes.', 'q4');
+    nsp('q4', 'Bâtiment vide ou zone fermée au sol : à confirmer.'); ask('q4', 'zone fermée au sol');
+    if (a.q5 === 'Non') add('bad', 'Pas d’accord écrit du gestionnaire : pas d’intervention.', 'q5');
+    nsp('q5', 'Accord écrit du gestionnaire : à obtenir.'); ask('q5', 'accord du gestionnaire');
+  } else {
+    if (a.q3 === 'Oui') add('bad', secteur === 'agri' ? 'Poussières (grain, farine) ou zone ATEX : exclu, le Stereo 3 n’est pas ATEX.' : 'Zone ATEX : exclu, le Stereo 3 n’est pas ATEX.', 'q3');
+    nsp('q3', 'Zone ATEX ou poussières : à vérifier, exclu si oui.'); ask('q3', 'ATEX');
+    if (a.q4 === 'Non') add('bad', secteur === 'agri' ? 'Cuves ni vides ni nettoyées le jour J : pas d’intervention.' : 'Ouvrage ni à l’arrêt, ni consigné, ni vidé et refroidi : pas d’intervention.', 'q4');
+    nsp('q4', secteur === 'agri' ? 'Cuves vides et nettoyées : à confirmer.' : 'Arrêt, consignation, vidange et refroidissement : à confirmer.'); ask('q4', secteur === 'agri' ? 'cuves vides' : 'ouvrage à l’arrêt');
+    if (a.q5 === 'Non') add('warn', 'Personne du site à l’ouverture : obligatoire. Sans elle, pas d’intervention.', 'q5');
+    nsp('q5', 'Personne du site à l’ouverture : à obtenir.'); ask('q5', 'personne à l’ouverture');
+  }
+
+  // Cadre de la mission
+  if (a.sinistre === 'Oui') add('bad', 'Après sinistre ou expertise : exclu pendant les 2 ans à 80 % chez [employeur].', 'sinistre');
+  nsp('sinistre', 'Lien avec un sinistre : à éclaircir (exclu si oui).'); ask('sinistre', 'sinistre');
+  if (a.attente === 'Oui') add('bad', 'Le client attend une mesure, un avis sur l’état ou un certificat : hors de ton métier. Possible seulement s’il accepte une inspection visuelle (images).', 'attente');
+  nsp('attente', 'Attente du client (mesure, avis, certificat ?) : à clarifier.'); ask('attente', 'attente du client');
+  if (a.delai === 'sous 72 h (urgence)') add('bad', 'Urgence sous 72 h : pas proposée avant 2030.', 'delai');
+  ask('delai', 'délai');
+  if (a.route === '1 h 30 à 3 h') add('warn', 'Plus de 1 h 30 de route : km facturés (0,60 €/km), journée longue.', 'route');
+  if (a.route === 'plus de 3 h') add('warn', 'Plus de 3 h de route : hors zone de démarrage, nuitée à prévoir. Grouper avec d’autres sites ou refuser.', 'route');
+  ask('route', 'temps de route');
+  if (a.vendredi === 'Non') add('warn', 'Pas possible le vendredi : incompatible avec ton jour libre tant que tu es à 80 %.', 'vendredi');
+  nsp('vendredi', 'Vendredi possible ? À confirmer.');
+  if ((a.livrable || '').includes('rapport')) add('warn', 'Rapport détaillé : localisation des observations à valider pendant la démo du Stereo 3 avant de le vendre.', 'livrable');
+  if (inc('pourquoi', 'demande de l’assureur') || (a.dest || []).some(x => /assureur/.test(x)))
+    add('warn', 'Demande ou destinataire assureur : vérifier que c’est compatible avec ta situation chez [employeur] (aucun constat après sinistre).', 'pourquoi');
+
+  // Spécifique au secteur
+  if (secteur === 'agri') {
+    if (!(+a.nbP || 0) && !(+a.nbG || 0)) add('warn', 'Nombre de cuves à préciser.', 'nbP');
+    if (a.aere === 'non') add('warn', 'Cuves non aérées avant le vol : à organiser avec le site.', 'aere');
+    if (a.mesureAir === 'à prévoir') add('warn', 'Mesure de l’air (CO₂, O₂) à faire faire par le site avant l’ouverture.', 'mesureAir');
+    if (a.consigne === 'non') add('warn', 'Agitateurs et vannes non consignables : pas de vol tant qu’ils ne sont pas arrêtés.', 'consigne');
+  } else {
+    const n = Object.values(a.qty || {}).reduce((s, v) => s + (+v || 0), 0);
+    if (!n) add('warn', `Nombre d’${secteur === 'indus' ? 'ouvrages' : 'éléments'} à préciser.`, 'qty');
+    if (a.autreOuv) add('warn', 'Ouvrage hors grille : à étudier avant de chiffrer.', 'autreOuv');
+  }
+  if (secteur === 'indus') {
+    const T = a.temp === '' || a.temp === undefined ? null : +a.temp;
+    if (T !== null && (T > 40 || T < -20)) add('bad', `Température intérieure ${T} °C : hors de la plage du drone (−20 à +40 °C).`, 'temp');
+    else if (T !== null && T > 35) add('warn', `Température intérieure ${T} °C : proche de la limite du drone (+40 °C).`, 'temp');
+    if (inc('habil', 'MASE')) add('bad', 'MASE exigé : tu n’as pas de MASE au démarrage.', 'habil');
+    if (inc('habil', 'N1') || inc('habil', 'N2')) add('warn', 'Habilitation N1 / N2 demandée : formation à prévoir avant la mission.', 'habil');
+    if (a.permis === 'oui') add('ok', 'Permis d’entrée en espace confiné : délivré par le site, tu n’entres pas toi-même.', 'permis');
+  }
+  if (secteur === 'bat') {
+    if (a.amiante === 'non') add('warn', 'Repérage amiante non disponible : à obtenir avant de voler.', 'amiante');
+    if (a.eau === 'oui') add('warn', 'Eau, boue ou nids : risque pour le drone, à voir en photo avant.', 'eau');
+    if (a.circulation === 'oui') add('warn', 'Circulation près de l’accès : balisage à prévoir avec le gestionnaire.', 'circulation');
+    if (a.mesureAir === 'oui') add('warn', 'Volume fermé : mesure d’air par le gestionnaire avant l’ouverture.', 'mesureAir');
+  }
+
+  if (manque.length) add('warn', 'À demander : ' + manque.join(', ') + '.', null);
+  const niveau = R.some(r => r.n === 'bad') ? 'bad' : R.some(r => r.n === 'warn') ? 'warn' : 'ok';
+  return {niveau, raisons: R.sort((x, y) => ({bad: 0, warn: 1, ok: 2}[x.n] - {bad: 0, warn: 1, ok: 2}[y.n]))};
+}
+const VERDICT = {ok: ['Intervention possible', '🟢'], warn: ['Sous réserve', '🟠'], bad: ['Intervention exclue', '🔴']};

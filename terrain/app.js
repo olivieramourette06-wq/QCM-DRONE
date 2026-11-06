@@ -98,20 +98,22 @@ const veutRapport = q => q.livrable === LIVRABLE[1];
 function calcDefaut(d) {
   const q = d.q, sec = SECTEURS[d.secteur];
   const tr = trajet(q);
-  if (d.secteur === 'agri') return {p: n0(q.nbP), g: n0(q.nbG), rapport: veutRapport(q), carnet: q.suivi === 'oui', urgence: false, loin: !!(tr && !tr.inclus), km: tr ? tr.kmFact : 0, nuit: false, nn: 1, nc: 90};
+  if (d.secteur === 'agri') return {p: n0(q.nbP), g: n0(q.nbG), bat: batDefaut(q), rapport: veutRapport(q), carnet: q.suivi === 'oui', urgence: false, loin: !!(tr && !tr.inclus), km: tr ? tr.kmFact : 0, nuit: false, nn: 1, nc: 90};
   const nOuv = sumQty(q.qty, sec.items), m = ouvMin(q);
   return {qty: Object.assign({}, q.qty || {}), acces: m >= 40 && m < 45 ? nOuv : 0, corro: 0, hyg: false,
     arret: d.secteur === 'indus' && (q.pourquoi || []).includes('avant un arrêt technique'), rap: veutRapport(q), days: 'auto', km: tr ? tr.kmFact : 0, contrat: '0'};
 }
+/* Bâtiments vus le même jour que les cuves : 160 € par tranche de 200 m² de charpente ou par salle de cave (≈ 100 m²). */
+function batDefaut(q) { const b = q.batis || [], s = n0(q.surface); if (!b.length || !s) return 0; return b.includes('charpente, dessous de toiture') ? Math.ceil(s / 200) : b.includes('cave enterrée, voûte') ? Math.ceil(s / 100) : 0; }
 const calcV = d => d.calc && d.calc.manuel ? d.calc.v : calcDefaut(d);
 
 function calcAgri(v) {
-  const p = n0(v.p), g = n0(v.g), n = p + g;
-  const load = p / 12 + g / 8;
+  const p = n0(v.p), g = n0(v.g), n = p + g, bt = n0(v.bat);
+  const load = p / 12 + g / 8 + bt / 8;
   const days = Math.max(1, Math.ceil(load - 0.1));
-  const forfait = 400 * days, cuves = p * 120 + g * 160;
+  const forfait = 400 * days, cuves = p * 120 + g * 160, bati = bt * 160;
   const remise = v.carnet ? Math.round(cuves * 10) / 100 : 0;
-  let presta = forfait + cuves - remise;
+  let presta = forfait + cuves + bati - remise;
   const urg = v.urgence ? Math.round(presta * 30) / 100 : 0; presta += urg;
   const rest = load - (days - 1), full = days - 1;
   const mini = 1300 * full + (rest <= 0.5 ? 1000 : 1300);
@@ -124,6 +126,7 @@ function calcAgri(v) {
     ['Forfait jour sur site · ' + days + ' j × 400 €', forfait],
     p && [p + ' petite' + (p > 1 ? 's' : '') + ' cuve' + (p > 1 ? 's' : '') + ' × 120 €', p * 120],
     g && [g + ' grande' + (g > 1 ? 's' : '') + ' cuve' + (g > 1 ? 's' : '') + ' × 160 €', g * 160],
+    bati && ['Bâtiments le même jour · ' + bt + ' × 160 € (tranche de 200 m² de charpente ou salle de cave)', bati],
     remise && ['Le Carnet de vos cuves · −10 % sur les cuves', -remise],
     urg && ['Urgence 72 h · +30 %', urg],
     ajust && ['Ajustement au minimum (' + eur(mini) + ')', ajust],
@@ -147,8 +150,10 @@ function calcIU(v, d) {
   const uOuv = items.reduce((s, o) => s + n0(q[o.id]) * o.u, 0);
   let units = uOuv + 0.5 * Math.min(n0(v.acces), nOuv) + 0.5 * Math.min(n0(v.corro), nOuv);
   const hyg = d.secteur === 'indus' && v.hyg;
-  let autoDays = units === 0 ? 0 : (units <= 3 ? 0.5 : Math.ceil(units / 8 * 2) / 2);
-  if (hyg) { const u2 = units + Math.max(1, Math.ceil(autoDays)); autoDays = u2 <= 3 ? 0.5 : Math.ceil(u2 / 8 * 2) / 2; }
+  // Fiche interne unité de vol : ≈ 8 unités par jour, 10 au maximum ; au-delà de 10, une demi-journée de plus.
+  const jours = u => u === 0 ? 0 : u <= 3 ? 0.5 : u <= 10 ? 1 : Math.ceil(u / 10 * 2) / 2;
+  let autoDays = jours(units);
+  if (hyg) autoDays = jours(units + Math.max(1, Math.ceil(autoDays)));
   const days = v.days === 'auto' || !v.days ? autoDays : +v.days;
   if (hyg) units += Math.max(1, Math.ceil(days));
   const lines = [];
@@ -171,7 +176,7 @@ function calcIU(v, d) {
   if (units === 0) al.push(['warn', `Ajoute au moins un ${sec.mot} pour calculer le devis.`]);
   else {
     if (days >= 1 && units / days < 5) al.push(['bad', 'Moins de 5 unités par journée complète : passe plutôt en demi-journée, ou regroupe des ouvrages.']);
-    if (upj > 9) al.push(['warn', 'Plus de 9 unités par jour : la journée sera trop chargée, ajoute une demi-journée.']);
+    if (upj > 10) al.push(['warn', 'Plus de 10 unités par jour : la journée sera trop chargée, ajoute une demi-journée.']);
     if (pj > 0 && pj < PLANCHER && days >= 1) al.push(['bad', `Prestation sous le plancher de 1 300 € par jour (${eur(pj)}).`]);
     else if (pj > 0) al.push(['ok', 'Au-dessus du plancher de 1 300 € par jour (hors rapport).']);
     if (rap > 0) al.push(['warn', 'Localisation des observations et suivi au même endroit : à confirmer pendant la démo du Stereo 3 avant de les vendre.']);
@@ -527,7 +532,8 @@ function paneDevis(d, el) {
   if (d.secteur === 'agri') {
     form = `<section class="card pad"><h2><i>1</i>Les cuves du chai</h2>
       <div class="qrow"><span>Petite cuve · 120 €<small>jusqu’à 300 hL · ≈ 1 batterie de 12 min</small></span>${stepper('p', v.p, lock)}</div>
-      <div class="qrow"><span>Grande cuve · 160 €<small>au-delà de 300 hL · ≈ 2 batteries de 12 min</small></span>${stepper('g', v.g, lock)}</div></section>
+      <div class="qrow"><span>Grande cuve · 160 €<small>au-delà de 300 hL · ≈ 2 batteries de 12 min</small></span>${stepper('g', v.g, lock)}</div>
+      <div class="qrow"><span>Bâtiments le même jour · 160 €<small>par tranche de 200 m² de charpente ou par salle de cave voûtée, sans second forfait</small></span>${stepper('bat', v.bat || 0, lock)}</div></section>
     <section class="card pad"><h2><i>2</i>Le livrable et le suivi</h2>
       ${ck('rapport', 'Option rapport détaillé · +90 € par cuve, minimum 450 €', 'Observations décrites avec un vocabulaire fixe et situées (zone, hauteur), avec photo')}
       ${ck('carnet', 'Le Carnet de vos cuves', 'Suivi planifié sur 1 ou 3 ans · −10 % sur les cuves')}
@@ -539,7 +545,7 @@ function paneDevis(d, el) {
       <div class="fld two" data-show="nuit"><label><span class="lbl">Nuits</span><input type="number" inputmode="numeric" min="0" data-k="nn" value="${esc(v.nn)}"></label><label><span class="lbl">€ par nuit</span><input type="number" inputmode="numeric" min="0" data-k="nc" value="${esc(v.nc)}"></label></div></section>`;
   } else {
     form = `<section class="card pad"><h2><i>1</i>${d.secteur === 'indus' ? 'Ouvrages' : 'Volumes'} à filmer</h2>
-      <p class="muted small">1 unité ≈ 40 min de travail. Environ 8 unités par journée sur site, à mesurer en démo.</p>
+      <p class="muted small">1 unité ≈ 40 min de travail. Environ 8 unités par journée sur site, 10 au maximum, à mesurer en démo.</p>
       ${sec.items.map(o => `<div class="qrow"><span>${esc(o.nm)}<small>${num(o.u)} unité${o.u > 1 ? 's' : ''}</small></span>${stepper('qty-' + o.id, (v.qty || {})[o.id] || 0, lock)}</div>`).join('')}</section>
     <section class="card pad"><h2><i>2</i>Majorations</h2>
       <div class="qrow"><span>${d.secteur === 'indus' ? 'Accès serré' : 'Accès serré ou par le haut'}<small>Ouverture de 40 à 45 cm${d.secteur === 'indus' ? ', ou entrée par le haut avec plateforme' : ', trappe en tête de pile ou par le tablier'} · + 0,5 unité par ${sec.mot}</small></span>${stepper('acces', v.acces, lock)}</div>

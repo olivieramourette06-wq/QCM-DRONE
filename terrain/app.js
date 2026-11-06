@@ -17,7 +17,7 @@ const TVA = 0.20, KM = 0.60, PLANCHER = 1300;
 const KEY = 'terrain-stereo3-v1';
 
 /* ---------- stockage local ---------- */
-let S = {reglages: {societe: '', pilote: 'Olivier Amourette', email: '', compteurs: {}}, dossiers: []};
+let S = {reglages: {societe: '', pilote: 'Olivier Amourette', email: '', compteurs: {}}, dossiers: [], prospects: []};
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
 let saveT = null, saveErr = false;
 function save(now) {
@@ -258,6 +258,7 @@ function route() {
   const h = location.hash.replace(/^#\/?/, '').split('/');
   window.scrollTo(0, 0);
   if (h[0] === 'd' && dossier(h[1])) return vueDossier(dossier(h[1]), h[2] || 'q');
+  if (h[0] === 'p' && h[1]) return vueProspect(h[1]);
   if (h[0] === 'reglages') return vueReglages();
   if (h[0] === 'nouveau') return vueNouveau();
   vueAccueil();
@@ -277,6 +278,8 @@ function vueAccueil() {
     <header class="top"><div class="brand"><span class="logo">BI</span><div><b>Terrain</b><small>Stereo 3 · dossiers de mission</small></div></div>
       <a class="icon-btn" href="#/reglages" aria-label="Réglages et sauvegarde">⚙︎</a></header>
     <a class="btn primary big" href="#/nouveau">＋ Nouveau dossier</a>
+    ${blocProspects()}
+    ${list.length && prospects().length ? '<h2 class="sous-titre">Dossiers</h2>' : ''}
     ${list.length ? `<input class="search" type="search" placeholder="Rechercher un client, une commune…" id="search">` : ''}
     <div id="list">${list.map(d => {
       const sec = SECTEURS[d.secteur], e = etat(d);
@@ -293,6 +296,7 @@ function vueAccueil() {
   const s = $('#search'); if (s) s.oninput = () => { const t = s.value.toLowerCase().trim(); $$('.swipe').forEach(c => c.hidden = t && !c.dataset.s.includes(t)); };
   $$('.swipe').forEach(glisser);
   $$('[data-del]').forEach(b => b.onclick = () => supprimer(b.dataset.del));
+  brancherProspects();
 }
 
 /* Glisser un dossier vers la gauche ou la droite fait apparaître « Supprimer ». */
@@ -447,7 +451,7 @@ function wireSteppers(root, onChange) {
 
 function paneQ(d, el) {
   const sec = SECTEURS[d.secteur];
-  el.innerHTML = `<button type="button" id="q-mini" class="mini"></button><div id="q-alerte"></div>
+  el.innerHTML = `<button type="button" id="q-mini" class="mini"></button>${d.decouverte ? carteDecouverte(d.decouverte) : ''}<div id="q-alerte"></div>
     ${sec.sections.map((s, i) => `<section class="card pad${s.fais ? ' fais' : ''}"><h2><i>${i < 2 ? '!' : i - 1}</i>${esc(s.t)}</h2>${s.f.map(f => champ(f, d)).join('')}</section>`).join('')}
     <div class="row-btns"><a class="btn primary" href="#/d/${d.id}/devis">Voir le devis ›</a><button class="btn" id="q-print">PDF du questionnaire</button></div>
     <details class="card pad danger"><summary>Autres actions</summary>
@@ -777,6 +781,7 @@ function htmlDevis(d) {
   return `<section class="pp"><div class="ptop"><div><div class="ptag">${soc} · DÉTAIL DU DEVIS · USAGE INTERNE</div><h1>Détail du devis</h1></div><div class="pnum">${esc(d.q.client || '')}<br>${esc(sec.nom)} · ${frDate(today())}</div></div>
     <div class="pnote pv-${v.niveau}"><b>${VERDICT[v.niveau][0]}</b>${v.raisons.filter(x => x.n !== 'ok').map(x => '<br>· ' + esc(x.t)).join('')}</div>
     ${t ? `<div class="psec"><h2><i>→</i>Déplacement</h2>${esc(S.reglages.departVille || 'Le Cannet')} → ${esc(d.q.ville || '')} : ${t.km} km, ${hm(t.min)} aller (${t.saisi ? 'saisi' : 'estimation'}). ${t.inclus ? 'Inclus dans le forfait.' : `Facturé : 2 × (${t.km} − ${t.kmInclus}) = ${t.kmFact} km × 0,60 € = ${eur(t.montant)} HT.`}</div>` : ''}
+    ${d.decouverte ? htmlDecouverte(d.decouverte) : ''}
     <div class="psec"><h2><i>€</i>Lignes du devis</h2><table class="dv">${r.lines.map(([l, x]) => `<tr><td>${esc(l)}</td><td class="r">${x < 0 ? '− ' : ''}${eur(Math.abs(x))}</td></tr>`).join('')}
       <tr class="sum"><td>Total HT</td><td class="r">${eur(r.total)}</td></tr><tr><td>TVA 20 %</td><td class="r">${eur(r.total * TVA)}</td></tr><tr class="sum"><td>Total TTC</td><td class="r">${eur(r.total * (1 + TVA))}</td></tr></table>
       <div class="pchk">${r.stats.map(([a, b]) => `<div>${esc(a)} : <b>${esc(b)}</b></div>`).join('')}</div></div>

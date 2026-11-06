@@ -17,7 +17,7 @@ const TVA = 0.20, KM = 0.60, PLANCHER = 1300;
 const KEY = 'terrain-stereo3-v1';
 
 /* ---------- stockage local ---------- */
-let S = {reglages: {societe: '', pilote: 'Olivier Amourette', email: '', compteurs: {}}, dossiers: []};
+let S = {reglages: {societe: '', pilote: '', email: '', compteurs: {}}, dossiers: [], prospects: []};
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
 let saveT = null, saveErr = false;
 function save(now) {
@@ -57,7 +57,8 @@ function volOiseau(a, b) {
 }
 const MONTAGNE = ['04', '05', '73', '74', '38', '65', '09', '66', '48', '15', '63', '2A', '2B'];
 function estimerTrajet(cp, ville) {
-  const r = S.reglages, A = coordCommune(r.departCp || '06110', r.departVille || 'Le Cannet'), Bc = coordCommune(cp, ville);
+  const r = S.reglages; if (!r.departCp || !r.departVille) return null;
+  const A = coordCommune(r.departCp, r.departVille), Bc = coordCommune(cp, ville);
   if (!A || !Bc) return null;
   const vol = volOiseau(A, Bc), km = Math.max(1, vol * (vol < 30 ? 1.35 : 1.25));
   const v = Math.min(100, Math.max(45, 45 + km * 0.9));
@@ -73,7 +74,8 @@ function trajet(q) {
   return {km, min, est, saisi: !!(+q.trajetKm || +q.trajetMin), montagne: est && est.montagne, inclus, kmInclus, kmFact, montant: kmFact * KM};
 }
 function texteTrajet(q, court) {
-  const t = trajet(q), dep = S.reglages.departVille || 'Le Cannet';
+  const t = trajet(q), dep = S.reglages.departVille || 'ton point de départ';
+  if (!t && q.cp && (!S.reglages.departCp || !S.reglages.departVille)) return '<div class="alert warn"><span>Point de départ non renseigné : indique-le dans <a href="#/reglages">⚙︎ Réglages</a> pour calculer le trajet.</span></div>';
   if (!t) return q.cp && q.cp.length === 5 && !communesDe(q.cp).length && self.COMMUNES ? '<div class="alert warn"><span>Code postal inconnu : vérifie-le, ou saisis les km et la durée à la main.</span></div>' : '';
   const src = t.saisi ? 'saisi à la main' : 'estimation';
   const ligne = `🚗 <b>${esc(dep)} → ${esc(q.ville || '')}</b> : ${t.km} km, ${hm(t.min)} aller <small>(${src})</small>`;
@@ -159,15 +161,17 @@ function calcIU(v, d) {
   if (rap > 0) { lines.push([`Option rapport détaillé · ${num(uOuv)} unité${uOuv > 1 ? 's' : ''} × 90 €` + (rap > rap0 ? ' (minimum 450 €)' : ''), rap]); presta += rap; }
   const km = n0(v.km) * KM; if (km > 0) lines.push([`Déplacement · ${n0(v.km)} km × 0,60 €`, km]);
   const total = units > 0 ? presta + km : 0;
-  const pj = days > 0 ? presta / Math.max(days, 0.5) : 0, upj = days > 0 ? units / Math.max(days, 0.5) : 0;
+  // Seuils calculés sur la prestation de terrain seule : le rapport (travail de bureau) ne compte pas dans le plancher par jour.
+  const terrain = presta - rap;
+  const pj = days > 0 ? terrain / Math.max(days, 0.5) : 0, upj = days > 0 ? units / Math.max(days, 0.5) : 0;
   const al = [];
   if (units === 0) al.push(['warn', `Ajoute au moins un ${sec.mot} pour calculer le devis.`]);
-  else if (rap > 0) al.push(['warn', 'Localisation des observations et suivi au même endroit : à confirmer pendant la démo du Stereo 3 avant de les vendre.']);
   else {
     if (days >= 1 && units / days < 5) al.push(['bad', 'Moins de 5 unités par journée complète : passe plutôt en demi-journée, ou regroupe des ouvrages.']);
     if (upj > 9) al.push(['warn', 'Plus de 9 unités par jour : la journée sera trop chargée, ajoute une demi-journée.']);
     if (pj > 0 && pj < PLANCHER && days >= 1) al.push(['bad', `Prestation sous le plancher de 1 300 € par jour (${eur(pj)}).`]);
-    else if (pj > 0) al.push(['ok', 'Au-dessus du plancher de 1 300 € par jour.']);
+    else if (pj > 0) al.push(['ok', 'Au-dessus du plancher de 1 300 € par jour (hors rapport).']);
+    if (rap > 0) al.push(['warn', 'Localisation des observations et suivi au même endroit : à confirmer pendant la démo du Stereo 3 avant de les vendre.']);
   }
   const stats = [['Unités de vol', num(units)], ['Jours sur site', num(days) + ' j'], ['Par jour sur site', eur(pj)], ['Unités par jour', num(upj)]];
   return {lines, total, al, stats, autoDays, unites: nOuv};
@@ -236,8 +240,10 @@ const fais = d => faisabilite(d.secteur, d.q);
 function carteVerdict(d, court) {
   const v = fais(d), [lib, ic] = VERDICT[v.niveau];
   const list = v.raisons.filter(r => !court || r.n !== 'ok');
+  const nbl = v.bloquants.filter(r => r.n !== 'bad').length;
   return `<div class="verdict v-${v.niveau}"><div class="vhead"><span class="vic">${ic}</span><b>${lib}</b>${court ? `<a href="#/d/${d.id}/q" class="link small">voir le questionnaire</a>` : ''}</div>
-    ${list.length ? `<ul>${list.map(r => `<li class="r-${r.n}">${esc(r.t)}</li>`).join('')}</ul>` : ''}</div>`;
+    ${v.niveau === 'warn' ? `<p class="vexec ${nbl ? 'non' : 'oui'}">${nbl ? `🔒 ${nbl} réserve${nbl > 1 ? 's' : ''} à lever avant l’intervention : devis indicatif possible, pas de bon d’intervention signé.` : 'Aucune réserve bloquante : l’intervention peut être validée.'}</p>` : ''}
+    ${list.length ? `<ul>${list.map(r => `<li class="r-${r.n}${r.bl ? ' r-bl' : ''}">${r.bl && r.n !== 'bad' ? '<b>À lever · </b>' : ''}${esc(r.t)}</li>`).join('')}</ul>` : ''}</div>`;
 }
 
 /* ---------- nouveaux dossiers ---------- */
@@ -258,6 +264,7 @@ function route() {
   const h = location.hash.replace(/^#\/?/, '').split('/');
   window.scrollTo(0, 0);
   if (h[0] === 'd' && dossier(h[1])) return vueDossier(dossier(h[1]), h[2] || 'q');
+  if (h[0] === 'p' && h[1]) return vueProspect(h[1]);
   if (h[0] === 'reglages') return vueReglages();
   if (h[0] === 'nouveau') return vueNouveau();
   vueAccueil();
@@ -276,7 +283,10 @@ function vueAccueil() {
   main.innerHTML = `
     <header class="top"><div class="brand"><span class="logo">BI</span><div><b>Terrain</b><small>Stereo 3 · dossiers de mission</small></div></div>
       <a class="icon-btn" href="#/reglages" aria-label="Réglages et sauvegarde">⚙︎</a></header>
+    ${!S.reglages.departCp || !S.reglages.departVille ? '<div class="alert warn"><span>Indique ton point de départ dans <a href="#/reglages">⚙︎ Réglages</a> : il sert à calculer les trajets. Il reste sur ce téléphone.</span></div>' : ''}
     <a class="btn primary big" href="#/nouveau">＋ Nouveau dossier</a>
+    ${blocProspects()}
+    ${list.length && prospects().length ? '<h2 class="sous-titre">Dossiers</h2>' : ''}
     ${list.length ? `<input class="search" type="search" placeholder="Rechercher un client, une commune…" id="search">` : ''}
     <div id="list">${list.map(d => {
       const sec = SECTEURS[d.secteur], e = etat(d);
@@ -293,6 +303,7 @@ function vueAccueil() {
   const s = $('#search'); if (s) s.oninput = () => { const t = s.value.toLowerCase().trim(); $$('.swipe').forEach(c => c.hidden = t && !c.dataset.s.includes(t)); };
   $$('.swipe').forEach(glisser);
   $$('[data-del]').forEach(b => b.onclick = () => supprimer(b.dataset.del));
+  brancherProspects();
 }
 
 /* Glisser un dossier vers la gauche ou la droite fait apparaître « Supprimer ». */
@@ -344,13 +355,14 @@ function vueReglages() {
     <h1>Réglages</h1>
     <section class="card pad">
       <label class="fld"><span>Nom de la société (en tête du bon)</span><input id="r-soc" value="${esc(r.societe)}" placeholder="[NOM DE LA SOCIÉTÉ]"></label>
-      <label class="fld"><span>Télépilote</span><input id="r-pil" value="${esc(r.pilote)}"></label>
+      <label class="fld"><span>Télépilote</span><input id="r-pil" value="${esc(r.pilote)}" placeholder="Prénom Nom"></label>
       <label class="fld"><span>E-mail de contact</span><input id="r-mail" type="email" value="${esc(r.email)}"></label>
     </section>
     <h2>Point de départ des trajets</h2>
     <section class="card pad">
-      <label class="fld"><span>Adresse</span><input id="r-dadr" value="${esc(r.departAdresse || '06110 Le Cannet')}"></label>
-      <div class="fld two"><label><span>Code postal</span><input id="r-dcp" inputmode="numeric" maxlength="5" value="${esc(r.departCp || '06110')}"></label><label><span>Commune</span><input id="r-dville" value="${esc(r.departVille || 'Le Cannet')}"></label></div>
+      <label class="fld"><span>Adresse</span><input id="r-dadr" value="${esc(r.departAdresse || '')}" placeholder="N°, voie, code postal, commune"></label>
+      <div class="fld two"><label><span>Code postal</span><input id="r-dcp" inputmode="numeric" maxlength="5" value="${esc(r.departCp || '')}"></label><label><span>Commune</span><input id="r-dville" value="${esc(r.departVille || '')}"></label></div>
+      <p class="muted small">Ces informations restent sur ce téléphone : elles ne sont pas dans le code de l’application.</p>
       <p class="muted small">Règle des tarifs : déplacement inclus jusqu’à 1 h 30 de route ; au-delà, les km qui dépassent sont facturés 0,60 €, aller et retour.</p>
     </section>
     <h2>Sauvegarde</h2>
@@ -358,6 +370,8 @@ function vueReglages() {
       <p>Les dossiers et les signatures ne quittent pas cet appareil. La sauvegarde crée un fichier que tu ranges où tu veux (Fichiers, iCloud, ordinateur) ; il permet aussi de passer sur un autre appareil.</p>
       <div class="row-btns"><button class="btn primary" id="exp">Sauvegarder tous les dossiers</button>
       <label class="btn">Restaurer une sauvegarde<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+      <div id="imp-apercu"></div>
+      ${copieAvantRestauration() ? `<p class="small">Copie d’avant la dernière restauration (${new Date(copieAvantRestauration()).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})}) : <button type="button" class="link" id="imp-undo">annuler la restauration</button></p>` : ''}
       <p class="muted small">${S.dossiers.length} dossier${S.dossiers.length > 1 ? 's' : ''} sur cet appareil.</p>
     </section>
     <h2>À prévoir au lancement</h2>
@@ -365,21 +379,9 @@ function vueReglages() {
   const bind = (id, k) => $(id).oninput = e => { r[k] = e.target.value; save(); };
   bind('#r-soc', 'societe'); bind('#r-pil', 'pilote'); bind('#r-mail', 'email');
   bind('#r-dadr', 'departAdresse'); bind('#r-dcp', 'departCp'); bind('#r-dville', 'departVille');
-  $('#exp').onclick = () => {
-    const blob = new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'});
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `terrain-sauvegarde-${today()}.json`;
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  };
-  $('#imp').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return;
-    try {
-      const data = JSON.parse(await f.text());
-      if (!Array.isArray(data.dossiers)) throw 0;
-      const ids = new Set(S.dossiers.map(d => d.id)); let n = 0;
-      data.dossiers.forEach(d => { if (!ids.has(d.id) && SECTEURS[d.secteur]) { S.dossiers.push(d); n++; } });
-      save(true); toast(`${n} dossier${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} (les dossiers déjà présents sont gardés)`, 4000); vueReglages();
-    } catch (err) { toast('Ce fichier n’est pas une sauvegarde Terrain.', 4000); }
-  };
+  $('#exp').onclick = exporterSauvegarde;
+  $('#imp').onchange = e => { lireSauvegarde(e.target.files[0], $('#imp-apercu'), vueReglages); e.target.value = ''; };
+  if ($('#imp-undo')) $('#imp-undo').onclick = () => { if (confirm('Revenir aux données d’avant la dernière restauration ?')) { annulerRestauration(); vueReglages(); } };
 }
 
 /* ---------- dossier ---------- */
@@ -418,7 +420,7 @@ function champ(f, d) {
   }
   if (f.type === 'adresse') {
     const q = d.q, voie = q.voie ?? (q.cp ? '' : (q.adresse || ''));
-    const dep = S.reglages.departAdresse || '06110 Le Cannet';
+    const dep = S.reglages.departAdresse || [S.reglages.departCp, S.reglages.departVille].filter(Boolean).join(' ');
     body = `<input data-a="voie" placeholder="${esc(f.ph || 'N° et voie')}" value="${esc(voie)}" autocomplete="off">
       <div class="two cpville"><input data-a="cp" inputmode="numeric" maxlength="5" placeholder="Code postal" value="${esc(q.cp || '')}" autocomplete="off"><select data-a="ville" aria-label="Commune"><option value="">${q.ville ? esc(q.ville) : 'Commune'}</option></select></div>
       <div id="trajet-box"></div>
@@ -447,7 +449,7 @@ function wireSteppers(root, onChange) {
 
 function paneQ(d, el) {
   const sec = SECTEURS[d.secteur];
-  el.innerHTML = `<button type="button" id="q-mini" class="mini"></button><div id="q-alerte"></div>
+  el.innerHTML = `<button type="button" id="q-mini" class="mini"></button>${d.decouverte ? carteDecouverte(d.decouverte) : ''}<div id="q-alerte"></div>
     ${sec.sections.map((s, i) => `<section class="card pad${s.fais ? ' fais' : ''}"><h2><i>${i < 2 ? '!' : i - 1}</i>${esc(s.t)}</h2>${s.f.map(f => champ(f, d)).join('')}</section>`).join('')}
     <div class="row-btns"><a class="btn primary" href="#/d/${d.id}/devis">Voir le devis ›</a><button class="btn" id="q-print">PDF du questionnaire</button></div>
     <details class="card pad danger"><summary>Autres actions</summary>
@@ -483,7 +485,7 @@ function paneQ(d, el) {
         const tr = trajet(d.q); if (tr) d.q.route = routeDepuis(tr.min);
         compose(); set('adresse', d.q.adresse); syncRoute();
         $('#trajet-box', w).innerHTML = texteTrajet(d.q);
-        const dep = S.reglages.departAdresse || '06110 Le Cannet';
+        const dep = S.reglages.departAdresse || [S.reglages.departCp, S.reglages.departVille].filter(Boolean).join(' ');
         $('#plans', w).href = 'https://maps.apple.com/?dirflg=d&saddr=' + encodeURIComponent(dep) + '&daddr=' + encodeURIComponent(d.q.adresse || '');
       };
       const remplir = () => {
@@ -522,7 +524,7 @@ function paneDevis(d, el) {
       ${ck('rapport', 'Option rapport détaillé · +90 € par cuve, minimum 450 €', 'Observations décrites avec un vocabulaire fixe et situées (zone, hauteur), avec photo')}
       ${ck('carnet', 'Le Carnet de vos cuves', 'Suivi planifié sur 1 ou 3 ans · −10 % sur les cuves')}
       ${ck('urgence', 'Urgence sous 72 h · +30 %', 'Uniquement à partir de 2030')}</section>
-    <section class="card pad"><h2><i>3</i>La route depuis Le Cannet</h2>
+    <section class="card pad"><h2><i>3</i>La route depuis ton point de départ</h2>
       ${ck('loin', 'Site à plus de 1 h 30 de route', 'Jusqu’à 1 h 30 : déplacement inclus')}
       <label class="fld" data-show="loin"><span class="lbl">Km facturés (× 0,60 €)</span><input type="number" inputmode="numeric" min="0" data-k="km" value="${esc(v.km)}"></label>
       ${ck('nuit', 'Nuitée · Vaucluse, Bouches-du-Rhône', 'Refacturée au réel')}
@@ -544,7 +546,7 @@ function paneDevis(d, el) {
   }
   el.innerHTML = `${d.calc.manuel ? `<div class="alert info">✏️ <span>Devis ajusté à la main. <button class="link" id="c-reset">Reprendre les réponses du questionnaire</button></span></div>` : `<div class="alert ok">🔗 <span>Prérempli d’après le questionnaire. Toute modification ici prend le dessus.</span></div>`}
     ${lock ? '<div class="alert info">🔒 <span>Le bon est signé : le devis est figé.</span></div>' : ''}${carteVerdict(d, true)}
-    <section class="card pad"><h2><i>🚗</i>Déplacement</h2>${texteTrajet(d.q) || `<p class="muted">Renseigne le code postal et la commune dans le questionnaire : le trajet depuis ${esc(S.reglages.departVille || 'Le Cannet')} se calcule seul.</p>`}
+    <section class="card pad"><h2><i>🚗</i>Déplacement</h2>${texteTrajet(d.q) || `<p class="muted">Renseigne le code postal et la commune dans le questionnaire : le trajet depuis ${esc(S.reglages.departVille || 'ton point de départ')} se calcule seul.</p>`}
       ${(() => { const t = trajet(d.q), k = n0(v.km); return t && d.calc.manuel && k !== t.kmFact ? `<p class="muted small">Le devis utilise ${k} km facturés (ajusté à la main). <button class="link" id="c-km">Reprendre ${t.kmFact} km</button></p>` : ''; })()}</section>
     <div class="devis-grid"><div>${form}</div>
     <aside class="card pad total"><div class="tot-l">Total HT</div><div class="tot" id="c-tot">–</div><div class="muted" id="c-ttc"></div>
@@ -591,12 +593,17 @@ function paneBon(d, el) {
   if (!b.num) b.num = numeroBon(b.date);
   if (!b.units.length && !b.unitsInit) { b.units = unitesDefaut(d); b.unitsInit = true; }
   save();
-  const lock = b.signe, pre = bonPre(d);
+  const lock = b.signe, pre = bonPre(d), fv = fais(d);
+  // Bon d'intervention seulement si la mission est exécutable ; sinon « constat de visite ». La signature ne lève rien.
+  const constat = lock ? b.mode === 'constat' : !fv.executable;
   const champB = ([k, l]) => { const ov = k in b.ov; return `<label class="fld"><span class="lbl">${esc(l)} ${ov ? `<button type="button" class="link small" data-reset="${k}">↺ questionnaire</button>` : (pre[k] ? '<em class="from">du questionnaire</em>' : '')}</span>
       ${k === 'adresse' || k === 'ouvrages' ? `<textarea rows="2" data-ov="${k}">${esc(bonGet(d, k))}</textarea>` : `<input data-ov="${k}" value="${esc(bonGet(d, k))}" ${k === 'tel' ? 'type="tel"' : ''}>`}</label>`; };
   const ckB = ([k, l]) => `<label class="opt"><input type="checkbox" data-ovck="${k}" ${bonGet(d, k) ? 'checked' : ''}><span>${esc(l)}</span></label>`;
+  const quand = lock ? esc(new Date(b.sigClient.at).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})) : '';
   el.innerHTML = `${!lock ? carteVerdict(d, true) : ''}
-    ${lock ? `<div class="alert ok">✅ <span>Bon signé par le client le ${esc(new Date(b.sigClient.at).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'}))}. Il est figé.</span></div>` : ''}
+    ${!lock && constat ? `<div class="alert bad"><span><b>Mission non exécutable en l’état.</b> Ce document devient un <b>constat de visite</b> : il ne vaut pas autorisation d’intervention. Lève d’abord ${fv.bloquants.length > 1 ? 'les points' : 'le point'} ci-dessus dans le questionnaire.</span></div>` : ''}
+    ${lock ? `<div class="alert ${constat ? 'warn' : 'ok'}">${constat ? '📝' : '✅'} <span>${constat ? 'Constat de visite' : 'Bon'} signé par le client le ${quand}. Il est figé.${constat ? ' Il ne vaut pas autorisation d’intervention.' : ''}</span></div>` : ''}
+    ${lock && !b.mode && !fv.executable ? `<div class="alert bad"><span>Ce bon a été signé avant le contrôle de faisabilité. En l’état, la mission n’est pas exécutable : ${esc(fv.bloquants.map(r => r.t).join(' · '))}</span></div>` : ''}
     <section class="card pad"><div class="fld two"><label><span class="lbl">N° du bon</span><input value="${esc(b.num)}" data-b="num"></label><label><span class="lbl">Devis n°</span><input value="${esc(b.devis)}" data-b="devis"></label></div>
       <label class="fld"><span class="lbl">Date de la mission</span><input type="date" value="${esc(b.date)}" data-b="date"></label></section>
     <section class="card pad pre"><h2><i>1</i>Le client et la mission <span>d’après le questionnaire</span></h2>
@@ -625,11 +632,11 @@ function paneBon(d, el) {
           <label class="fld"><span class="lbl">Heures d’inspection</span><div class="unit"><input data-b="heures" inputmode="decimal" value="${esc(b.heures ?? '')}" placeholder="${esc(heuresInspection(d))}"><span>h</span></div></label>
           ${sigZone('pilote', b.sigPilote, lock)}</div>
         <div class="sigbox"><h3>Le client</h3>
-          <p class="small">Je confirme la réalisation de l’inspection visuelle décrite ci-dessus, aux dates et heures indiquées.</p>
+          <p class="small">${constat ? 'Je confirme la visite décrite ci-dessus. Ce constat ne vaut pas autorisation d’intervention.' : 'Je confirme la réalisation de l’inspection visuelle décrite ci-dessus, aux dates et heures indiquées.'}</p>
           <label class="fld"><span class="lbl">Nom et fonction</span><input data-b="clientSignataire" value="${esc(b.clientSignataire ?? (d.q.contact || ''))}"></label>
           ${sigZone('client', b.sigClient, lock)}</div>
       </div></section>
-    <div class="row-btns sticky">${lock ? '<button class="btn" id="b-unlock">Rouvrir le bon (efface la signature du client)</button>' : ''}<button class="btn" id="b-dossier">Dossier complet (PDF)</button><button class="btn primary" id="b-pdf">PDF du bon ›</button></div>
+    <div class="row-btns sticky">${lock ? '<button class="btn" id="b-unlock">Rouvrir le bon (efface la signature du client)</button>' : ''}<button class="btn" id="b-dossier">Dossier complet (PDF)</button><button class="btn primary" id="b-pdf">PDF ${constat ? 'du constat' : 'du bon'} ›</button></div>
     <p class="muted small">Le dossier est enregistré tout seul sur ce téléphone à chaque saisie. « PDF du bon » : l’exemplaire du client. « Dossier complet » : bon + questionnaire + détail du devis, pour tes archives.</p>`;
 
   const chg = () => { if (!lock) touch(d); };
@@ -674,16 +681,19 @@ function paneBon(d, el) {
     if (x.dataset.sig === 'client') {
       if (!b.sigPilote) { toast('Le télépilote signe d’abord.'); return; }
       b.ov = Object.assign({}, bonPre(d), b.ov); d.calc = {manuel: !!d.calc.manuel, v: JSON.parse(JSON.stringify(calcV(d)))};
+      const f = fais(d);
+      b.mode = f.executable ? 'intervention' : 'constat';
+      b.faisSign = {niveau: f.niveau, bloquants: f.bloquants.map(r => r.t), at: Date.now()};
       b.sigClient = {img, at: Date.now()}; b.signe = true;
     } else b.sigPilote = {img, at: Date.now()};
     touch(d); save(true); paneBon(d, el);
   }));
   $$('[data-sigclear]', el).forEach(x => x.onclick = () => { b[x.dataset.sigclear === 'client' ? 'sigClient' : 'sigPilote'] = null; touch(d); paneBon(d, el); });
-  if ($('#b-unlock')) $('#b-unlock').onclick = () => { if (confirm('Rouvrir le bon ? La signature du client sera effacée et devra être refaite.')) { b.sigClient = null; b.signe = false; const pr = bonPre(d); Object.keys(b.ov).forEach(k => { if (b.ov[k] === pr[k]) delete b.ov[k]; }); touch(d); save(true); paneBon(d, el); } };
+  if ($('#b-unlock')) $('#b-unlock').onclick = () => { if (confirm('Rouvrir le bon ? La signature du client sera effacée et devra être refaite.')) { b.sigClient = null; b.signe = false; delete b.mode; delete b.faisSign; const pr = bonPre(d); Object.keys(b.ov).forEach(k => { if (b.ov[k] === pr[k]) delete b.ov[k]; }); touch(d); save(true); paneBon(d, el); } };
   $('#b-pdf').onclick = () => {
     const bad = []; $$('[data-lint]', el).forEach(i => bad.push(...motsInterdits(i.value)));
     if (bad.length && !confirm(`Mots à éviter dans le bon : ${[...new Set(bad)].join(', ')}.\nCréer le PDF quand même ?`)) return;
-    fairePDF([htmlBon(d)], `Bon-${b.num}-${d.q.client || 'client'}`, 'Bon d’intervention');
+    fairePDF([htmlBon(d)], `${constat ? 'Constat' : 'Bon'}-${b.num}-${d.q.client || 'client'}`, constat ? 'Constat de visite' : 'Bon d’intervention');
   };
   $('#b-dossier').onclick = () => fairePDF([htmlBon(d), htmlQuestionnaire(d), htmlDevis(d)], `Dossier-${nomDossier(d)}`, 'Dossier complet');
   if (lock) $$('#pane input, #pane textarea, #pane select', document).forEach(i => i.disabled = true);
@@ -776,7 +786,8 @@ function htmlDevis(d) {
   const r = calcul(d), sec = SECTEURS[d.secteur], soc = esc(S.reglages.societe || '[NOM DE LA SOCIÉTÉ]'), t = trajet(d.q), v = fais(d);
   return `<section class="pp"><div class="ptop"><div><div class="ptag">${soc} · DÉTAIL DU DEVIS · USAGE INTERNE</div><h1>Détail du devis</h1></div><div class="pnum">${esc(d.q.client || '')}<br>${esc(sec.nom)} · ${frDate(today())}</div></div>
     <div class="pnote pv-${v.niveau}"><b>${VERDICT[v.niveau][0]}</b>${v.raisons.filter(x => x.n !== 'ok').map(x => '<br>· ' + esc(x.t)).join('')}</div>
-    ${t ? `<div class="psec"><h2><i>→</i>Déplacement</h2>${esc(S.reglages.departVille || 'Le Cannet')} → ${esc(d.q.ville || '')} : ${t.km} km, ${hm(t.min)} aller (${t.saisi ? 'saisi' : 'estimation'}). ${t.inclus ? 'Inclus dans le forfait.' : `Facturé : 2 × (${t.km} − ${t.kmInclus}) = ${t.kmFact} km × 0,60 € = ${eur(t.montant)} HT.`}</div>` : ''}
+    ${t ? `<div class="psec"><h2><i>→</i>Déplacement</h2>${esc(S.reglages.departVille || 'ton point de départ')} → ${esc(d.q.ville || '')} : ${t.km} km, ${hm(t.min)} aller (${t.saisi ? 'saisi' : 'estimation'}). ${t.inclus ? 'Inclus dans le forfait.' : `Facturé : 2 × (${t.km} − ${t.kmInclus}) = ${t.kmFact} km × 0,60 € = ${eur(t.montant)} HT.`}</div>` : ''}
+    ${d.decouverte ? htmlDecouverte(d.decouverte) : ''}
     <div class="psec"><h2><i>€</i>Lignes du devis</h2><table class="dv">${r.lines.map(([l, x]) => `<tr><td>${esc(l)}</td><td class="r">${x < 0 ? '− ' : ''}${eur(Math.abs(x))}</td></tr>`).join('')}
       <tr class="sum"><td>Total HT</td><td class="r">${eur(r.total)}</td></tr><tr><td>TVA 20 %</td><td class="r">${eur(r.total * TVA)}</td></tr><tr class="sum"><td>Total TTC</td><td class="r">${eur(r.total * (1 + TVA))}</td></tr></table>
       <div class="pchk">${r.stats.map(([a, b]) => `<div>${esc(a)} : <b>${esc(b)}</b></div>`).join('')}</div></div>
@@ -786,10 +797,14 @@ const nomDossier = d => (d.q.client || 'client') + (d.bon.num ? '-' + d.bon.num 
 const cb = v => `<span class="c${v ? ' x' : ''}"></span>`;
 function htmlBon(d) {
   const b = d.bon, g = k => esc(bonGet(d, k)), soc = esc(S.reglages.societe || '[NOM DE LA SOCIÉTÉ]');
-  const rows = b.units.length ? b.units : [{}, {}, {}];
+  const rows = b.units.length ? b.units : [{}, {}, {}], fv = fais(d);
+  const constat = b.signe ? b.mode === 'constat' : !fv.executable;
+  const motifs = b.signe && b.faisSign ? b.faisSign.bloquants : fv.bloquants.map(r => r.t);
   return `<section class="pp">
-    <div class="ptop"><div><div class="ptag">${soc} · INSPECTION INTÉRIEURE PAR DRONE</div><h1>Bon d'intervention</h1></div>
+    <div class="ptop"><div><div class="ptag">${soc} · INSPECTION INTÉRIEURE PAR DRONE</div><h1>${constat ? 'Constat de visite' : "Bon d'intervention"}</h1></div>
       <div class="pnum"><b>N° ${esc(b.num)}</b><br>Devis n° ${esc(b.devis || '—')}<br>Date : ${frDate(b.date)}</div></div>
+    ${constat ? `<div class="pnote pv-bad"><b>Ce document ne vaut pas autorisation d’intervention.</b>${motifs.length ? ' Conditions non remplies : ' + motifs.map(esc).join(' · ') : ''}</div>` : ''}
+    ${b.signe && !b.mode && !fv.executable ? `<div class="pnote pv-bad"><b>Signé avant le contrôle de faisabilité.</b> En l’état : ${fv.bloquants.map(r => esc(r.t)).join(' · ')}</div>` : ''}
     <div class="psec ppre"><h2><i>1</i>Le client et la mission</h2>
       <div class="pg2">${BON_HAUT.map(([k, l]) => `<div class="pf"><b>${esc(l)}</b><span>${g(k) || '&nbsp;'}</span></div>`).join('')}</div>
       <div class="pf"><b>Offre commandée</b><span class="pc">${OFFRES.map(([k, l]) => cb(bonGet(d, k)) + esc(l)).join(' ')}</span></div>
@@ -806,13 +821,13 @@ function htmlBon(d) {
       <div class="pchk">${FIN_CK.map(([k, l]) => `<div>${cb(b.fin[k])}${esc(l)}${k === 'lien' ? ` sous ${esc(b.fin.delai || '……')} jours` : ''}</div>`).join('')}</div>
       <div class="pnote">Cette intervention est une <b>inspection visuelle</b> : les images montrent et situent ce qui est visible. Elles ne constituent ni une mesure, ni un diagnostic, ni un avis sur l'état ou la solidité de l'ouvrage.</div></div>
     <div class="psig nobreak">
-      <div class="pbox"><h3>Le client</h3><div>Je confirme la réalisation de l'inspection visuelle décrite ci-dessus, aux dates et heures indiquées.</div>
+      <div class="pbox"><h3>Le client</h3><div>${constat ? 'Je confirme la visite décrite ci-dessus. Ce constat ne vaut pas autorisation d’intervention.' : "Je confirme la réalisation de l'inspection visuelle décrite ci-dessus, aux dates et heures indiquées."}</div>
         <div class="pf"><b>Nom et fonction</b><span>${esc(b.clientSignataire ?? (d.q.contact || ''))}</span></div>
         ${b.sigClient ? `<img src="${b.sigClient.img}" alt="">` : ''}<div class="ps">Signé le ${b.sigClient ? new Date(b.sigClient.at).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'}) : '……'}</div></div>
       <div class="pbox"><h3>Le télépilote</h3><div class="pf"><b>Nom</b><span>${g('pilote')}</span></div>
         <div class="pf"><b>Heures d'inspection</b><span>${esc(b.heures || heuresInspection(d))} h</span></div>
         ${b.sigPilote ? `<img src="${b.sigPilote.img}" alt="">` : ''}<div class="ps">Signature</div></div></div>
-    <div class="pfoot"><span>Exemplaire client · Copie conservée : carnet d'expérience</span><span>Bon d'intervention · Multinnov Stereo 3</span></div>
+    <div class="pfoot"><span>Exemplaire client · Copie conservée : carnet d'expérience</span><span>${constat ? 'Constat de visite' : "Bon d'intervention"} · Multinnov Stereo 3</span></div>
   </section>`;
 }
 function htmlQuestionnaire(d) {

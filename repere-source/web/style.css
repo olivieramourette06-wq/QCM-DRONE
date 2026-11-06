@@ -8,3 +8,9 @@ main{max-width:740px;margin:auto}button,input,select,textarea{font:inherit}butto
 main>.btn{display:block;margin:12px 0;max-width:100%;text-align:left}details>.btn{margin:12px 0}.app-nav .nav-item{overflow-wrap:normal}
 
 .archive-text{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;font-size:.9rem}.note,.facts,.question{overflow-wrap:anywhere;min-width:0}button:disabled{opacity:.65;cursor:wait}input[type=file]{max-width:100%;min-height:44px}main>.btn{margin-block:8px}
+/* besoin réel, argumentaire, fiche prospect */
+.besoin-reel{border-color:#b9cf8f;background:#f4f8ec}.besoin-reel h3{margin-top:8px}
+.besoin-choix h3{margin-top:8px}
+.argumentaire h3{font-size:19px;margin:26px 0 8px}
+.arg{border-left:3px solid var(--lime);padding:2px 0 2px 14px;margin:16px 0}.arg p{margin:6px 0}.arg-dit{font-style:italic;color:var(--green)}
+.fiche-prospect label{display:block;margin:10px 0}.fiche-prospect input,.fiche-prospect select{width:100%;min-height:46px}

@@ -14,3 +14,11 @@ main>.btn{display:block;margin:12px 0;max-width:100%;text-align:left}details>.bt
 .argumentaire h3{font-size:19px;margin:26px 0 8px}
 .arg{border-left:3px solid var(--lime);padding:2px 0 2px 14px;margin:16px 0}.arg p{margin:6px 0}.arg-dit{font-style:italic;color:var(--green)}
 .fiche-prospect label{display:block;margin:10px 0}.fiche-prospect input,.fiche-prospect select{width:100%;min-height:46px}
+
+/* entraînement : exercices, mode autonome, niveaux de besoin */
+.retour.ex-juste{border-left:5px solid #2f9e5b}.retour.ex-nuance{border-left:5px solid #e0a325}.retour.ex-eviter{border-left:5px solid #c2412d}
+.retour h3{margin:14px 0 4px}.autonome textarea{width:100%}
+.reperes .rp{margin:4px 0;padding:6px 10px;border-radius:10px;font-size:14px}.rp-ok{background:#e4f3e9}.rp-info{background:var(--soft)}.rp-warn{background:#fdf0d8}
+label.check{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:14px}label.check input{width:auto;margin-top:3px}
+.autonome-toggle{background:var(--soft);border-radius:12px;padding:10px 12px}
+.bilan h3{margin:14px 0 4px}

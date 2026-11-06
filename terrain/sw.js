@@ -1,6 +1,6 @@
 // Terrain : garde l'application disponible hors ligne. Changer VERSION à chaque mise à jour.
-const VERSION='terrain-v6';
-const FILES=['./','index.html','style.css','data.js','app.js','communes.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const VERSION='terrain-v7';
+const FILES=['./','index.html','style.css','data.js','app.js','communes.js','lib/html2canvas.min.js','lib/jspdf.umd.min.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('terrain-')&&k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{

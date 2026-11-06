@@ -504,7 +504,7 @@ function paneQ(d, el) {
   if (lock) { $$('input,textarea,.step button', el).forEach(i => { if (!i.closest('details')) i.disabled = true; }); el.insertAdjacentHTML('afterbegin', '<div class="alert info">🔒 <span>Le bon est signé : le questionnaire est figé. Rouvre le bon pour le modifier.</span></div>'); }
   deps();
   $('#q-mini').onclick = () => $('#q-alerte').scrollIntoView({behavior: 'smooth', block: 'center'});
-  $('#q-print').onclick = () => imprimer(htmlQuestionnaire(d), `Questionnaire-${d.q.client || 'client'}`);
+  $('#q-print').onclick = () => fairePDF([htmlQuestionnaire(d)], `Questionnaire-${d.q.client || 'client'}`, 'Questionnaire');
   $('#q-del').onclick = () => { if (confirm('Supprimer définitivement ce dossier et ses signatures ?')) { S.dossiers = S.dossiers.filter(x => x !== d); save(true); go('#/'); } };
   $('#q-dup').onclick = () => { const n = nouveau(d.secteur, d); toast('Dossier dupliqué'); go(`#/d/${n.id}/q`); };
 }
@@ -585,8 +585,9 @@ const PREPA = [['prepVide', 'vide et nettoyé'], ['prepAere', 'aéré'], ['prepC
 const SITE_CK = [['conforme', 'Préparation conforme à l’annonce'], ['air', 'Mesure de l’air faite par le site (CO₂ / O₂)'], ['consignes', 'Consignes de sécurité du site reçues'], ['interieur', 'Décollage et vol uniquement à l’intérieur de l’ouvrage']];
 const FIN_CK = [['vu', 'Images visionnées avec le client'], ['copie', 'Fichiers copiés avant le départ'], ['etat', 'Ouvrages laissés dans l’état trouvé'], ['lien', 'Remise des fichiers par lien sécurisé']];
 
+let dossierCourant = null;
 function paneBon(d, el) {
-  const b = d.bon;
+  const b = d.bon; dossierCourant = d;
   if (!b.num) b.num = numeroBon(b.date);
   if (!b.units.length && !b.unitsInit) { b.units = unitesDefaut(d); b.unitsInit = true; }
   save();
@@ -628,7 +629,8 @@ function paneBon(d, el) {
           <label class="fld"><span class="lbl">Nom et fonction</span><input data-b="clientSignataire" value="${esc(b.clientSignataire ?? (d.q.contact || ''))}"></label>
           ${sigZone('client', b.sigClient, lock)}</div>
       </div></section>
-    <div class="row-btns sticky">${lock ? '<button class="btn" id="b-unlock">Rouvrir le bon (efface la signature du client)</button>' : ''}<button class="btn primary" id="b-pdf">PDF du bon ›</button></div>`;
+    <div class="row-btns sticky">${lock ? '<button class="btn" id="b-unlock">Rouvrir le bon (efface la signature du client)</button>' : ''}<button class="btn" id="b-dossier">Dossier complet (PDF)</button><button class="btn primary" id="b-pdf">PDF du bon ›</button></div>
+    <p class="muted small">Le dossier est enregistré tout seul sur ce téléphone à chaque saisie. « PDF du bon » : l’exemplaire du client. « Dossier complet » : bon + questionnaire + détail du devis, pour tes archives.</p>`;
 
   const chg = () => { if (!lock) touch(d); };
   $$('[data-ov]', el).forEach(i => i.oninput = () => { b.ov[i.dataset.ov] = i.value; chg(); });
@@ -670,7 +672,7 @@ function paneBon(d, el) {
 
   $$('[data-sig]', el).forEach(x => x.onclick = () => signer(x.dataset.sig === 'client' ? 'Signature du client' : 'Signature du télépilote', img => {
     if (x.dataset.sig === 'client') {
-      if (!b.sigPilote) { toast('Le télépilote signe d’abord.'); }
+      if (!b.sigPilote) { toast('Le télépilote signe d’abord.'); return; }
       b.ov = Object.assign({}, bonPre(d), b.ov); d.calc = {manuel: !!d.calc.manuel, v: JSON.parse(JSON.stringify(calcV(d)))};
       b.sigClient = {img, at: Date.now()}; b.signe = true;
     } else b.sigPilote = {img, at: Date.now()};
@@ -681,8 +683,9 @@ function paneBon(d, el) {
   $('#b-pdf').onclick = () => {
     const bad = []; $$('[data-lint]', el).forEach(i => bad.push(...motsInterdits(i.value)));
     if (bad.length && !confirm(`Mots à éviter dans le bon : ${[...new Set(bad)].join(', ')}.\nCréer le PDF quand même ?`)) return;
-    imprimer(htmlBon(d), `Bon-${b.num}-${d.q.client || 'client'}`);
+    fairePDF([htmlBon(d)], `Bon-${b.num}-${d.q.client || 'client'}`, 'Bon d’intervention');
   };
+  $('#b-dossier').onclick = () => fairePDF([htmlBon(d), htmlQuestionnaire(d), htmlDevis(d)], `Dossier-${nomDossier(d)}`, 'Dossier complet');
   if (lock) $$('#pane input, #pane textarea, #pane select', document).forEach(i => i.disabled = true);
 }
 function lint(i) {
@@ -692,7 +695,8 @@ function lint(i) {
 }
 function sigZone(who, sig, lock) {
   if (sig) return `<div class="sigimg"><img src="${sig.img}" alt="Signature"><small>Signé le ${new Date(sig.at).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})}</small>${!lock ? `<button type="button" class="link small" data-sigclear="${who}">Effacer</button>` : ''}</div>`;
-  return `<button type="button" class="btn sigbtn" data-sig="${who}" ${lock ? 'disabled' : ''}>✍️ Faire signer${who === 'client' ? ' le client' : ''}</button>`;
+  const attente = who === 'client' && !(dossierCourant && dossierCourant.bon.sigPilote);
+  return `<button type="button" class="btn sigbtn" data-sig="${who}" ${lock || attente ? 'disabled' : ''}>✍️ ${who === 'client' ? 'Faire signer le client' : 'Signer (télépilote)'}</button>${attente && !lock ? '<div class="sig-hint">Le télépilote signe d’abord.</div>' : ''}`;
 }
 
 /* ---------- pavé de signature ---------- */
@@ -718,15 +722,67 @@ function signer(titre, done) {
   };
 }
 
-/* ---------- impression / PDF ---------- */
-function imprimer(html, nom) {
-  const p = $('#print'); p.innerHTML = html;
-  const t = document.title; document.title = nom.replace(/[^\p{L}\p{N}-]+/gu, '-');
-  const fin = () => { document.title = t; p.innerHTML = ''; removeEventListener('afterprint', fin); };
-  addEventListener('afterprint', fin);
-  const imgs = $$('img', p).map(i => i.complete ? null : new Promise(r => i.onload = i.onerror = r)).filter(Boolean);
-  Promise.all(imgs).then(() => setTimeout(() => window.print(), 60));
+/* ---------- PDF : fabriqué dans le téléphone (html2canvas + jsPDF, hors ligne) ----------
+   L'impression ne marche pas dans une appli installée sur l'écran d'accueil d'un iPhone :
+   on fabrique donc un vrai fichier PDF, puis on ouvre le menu Partager. */
+const libs = {};
+function charger(src) { return libs[src] || (libs[src] = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete libs[src]; ko(); }; document.head.appendChild(s); })); }
+async function pagesDe(html, pdf, premier) {
+  const wrap = document.createElement('div'); wrap.className = 'pdfwrap'; wrap.innerHTML = html; document.body.appendChild(wrap);
+  try {
+    await Promise.all($$('img', wrap).map(i => i.complete ? 0 : new Promise(r => i.onload = i.onerror = r)));
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const W = wrap.offsetWidth, H = wrap.scrollHeight, mmW = 188, pageH = Math.floor(279 * W / mmW), top0 = wrap.getBoundingClientRect().top;
+    const coupes = [...new Set($$('.psec, .psig, .pfoot, tr, .pnote, .pbox', wrap).map(e => Math.round(e.getBoundingClientRect().top - top0)))].filter(y => y > 0).sort((a, b) => a - b);
+    const scale = 2, canvas = await html2canvas(wrap, {scale, backgroundColor: '#ffffff', logging: false, windowWidth: W});
+    let y = 0, n = 0;
+    while (y < H - 2) {
+      let fin = Math.min(H, y + pageH);
+      if (fin < H) { const c = coupes.filter(v => v - 4 > y + 40 && v <= fin).pop(); if (c) fin = c - 4; }
+      const h = fin - y, part = document.createElement('canvas'); part.width = W * scale; part.height = h * scale;
+      const ctx = part.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
+      ctx.drawImage(canvas, 0, y * scale, W * scale, h * scale, 0, 0, W * scale, h * scale);
+      if (!(premier && n === 0)) pdf.addPage();
+      pdf.addImage(part.toDataURL('image/jpeg', 0.9), 'JPEG', 12, 9, mmW, h * mmW / W);
+      y = fin; n++;
+    }
+  } finally { wrap.remove(); }
 }
+async function fairePDF(docs, nom, titre) {
+  toast('Création du PDF…', 20000);
+  try {
+    await charger('lib/html2canvas.min.js'); await charger('lib/jspdf.umd.min.js');
+    const pdf = new window.jspdf.jsPDF({unit: 'mm', format: 'a4', compress: true});
+    for (let i = 0; i < docs.length; i++) await pagesDe(docs[i], pdf, i === 0);
+    const fichier = nom.replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/-+/g, '-') + '.pdf';
+    const blob = pdf.output('blob');
+    $('#toast').hidden = true;
+    proposerPDF(new File([blob], fichier, {type: 'application/pdf'}), titre);
+  } catch (e) { console.error(e); toast('Création du PDF impossible : ' + (e && e.message || e), 6000); }
+}
+function proposerPDF(file, titre) {
+  const m = $('#pdfready'); m.hidden = false; $('#pdf-title').textContent = titre + ' prêt';
+  $('#pdf-sub').textContent = file.name + ' · enregistre-le dans Fichiers, envoie-le par Mail ou Messages.';
+  $('#pdf-close').onclick = () => m.hidden = true;
+  $('#pdf-share').onclick = async () => {
+    try {
+      if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: file.name}); m.hidden = true; return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000); m.hidden = true;
+  };
+}
+function htmlDevis(d) {
+  const r = calcul(d), sec = SECTEURS[d.secteur], soc = esc(S.reglages.societe || '[NOM DE LA SOCIÉTÉ]'), t = trajet(d.q), v = fais(d);
+  return `<section class="pp"><div class="ptop"><div><div class="ptag">${soc} · DÉTAIL DU DEVIS · USAGE INTERNE</div><h1>Détail du devis</h1></div><div class="pnum">${esc(d.q.client || '')}<br>${esc(sec.nom)} · ${frDate(today())}</div></div>
+    <div class="pnote pv-${v.niveau}"><b>${VERDICT[v.niveau][0]}</b>${v.raisons.filter(x => x.n !== 'ok').map(x => '<br>· ' + esc(x.t)).join('')}</div>
+    ${t ? `<div class="psec"><h2><i>→</i>Déplacement</h2>${esc(S.reglages.departVille || 'Le Cannet')} → ${esc(d.q.ville || '')} : ${t.km} km, ${hm(t.min)} aller (${t.saisi ? 'saisi' : 'estimation'}). ${t.inclus ? 'Inclus dans le forfait.' : `Facturé : 2 × (${t.km} − ${t.kmInclus}) = ${t.kmFact} km × 0,60 € = ${eur(t.montant)} HT.`}</div>` : ''}
+    <div class="psec"><h2><i>€</i>Lignes du devis</h2><table class="dv">${r.lines.map(([l, x]) => `<tr><td>${esc(l)}</td><td class="r">${x < 0 ? '− ' : ''}${eur(Math.abs(x))}</td></tr>`).join('')}
+      <tr class="sum"><td>Total HT</td><td class="r">${eur(r.total)}</td></tr><tr><td>TVA 20 %</td><td class="r">${eur(r.total * TVA)}</td></tr><tr class="sum"><td>Total TTC</td><td class="r">${eur(r.total * (1 + TVA))}</td></tr></table>
+      <div class="pchk">${r.stats.map(([a, b]) => `<div>${esc(a)} : <b>${esc(b)}</b></div>`).join('')}</div></div>
+    <div class="pfoot"><span>Outil interne · ne pas transmettre la grille au client</span><span>Devis · Multinnov Stereo 3</span></div></section>`;
+}
+const nomDossier = d => (d.q.client || 'client') + (d.bon.num ? '-' + d.bon.num : '');
 const cb = v => `<span class="c${v ? ' x' : ''}"></span>`;
 function htmlBon(d) {
   const b = d.bon, g = k => esc(bonGet(d, k)), soc = esc(S.reglages.societe || '[NOM DE LA SOCIÉTÉ]');

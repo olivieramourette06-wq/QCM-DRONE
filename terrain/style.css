@@ -120,9 +120,12 @@ details.danger summary{cursor:pointer;color:var(--m);font-weight:600}
 /* ---------- impression : bon au format A4, comme le document 25 ---------- */
 @page{size:A4;margin:9mm 10mm 9mm 12mm}
 @media print{
+
   html,body{background:#fff}
   #app,#toast,#sigmodal{display:none!important}
   #print{display:block}
+}
+/* documents (impression et PDF) */
   .pp{font-family:Inter,-apple-system,"Segoe UI",sans-serif;color:var(--n);font-size:8.6pt;line-height:1.32;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-left:2.2mm solid var(--n);padding-left:4mm}
   .ptop{display:flex;justify-content:space-between;align-items:flex-start}
   .ptag{font-weight:600;font-size:7pt;letter-spacing:1.3px;color:var(--m)}
@@ -158,7 +161,7 @@ details.danger summary{cursor:pointer;color:var(--m);font-weight:600}
   table.qa th{width:52%;font-size:7.8pt;color:var(--n);font-weight:500;border-bottom:1px solid var(--l);vertical-align:top}
   table.qa td{height:auto;font-weight:600}
   .vide{color:#aaa;font-weight:400}
-}
+
 
 /* ---------- feu vert / orange / rouge ---------- */
 .verdict{border-radius:14px;padding:12px 14px;margin:10px 0;border:2px solid}
@@ -178,13 +181,13 @@ details.danger summary{cursor:pointer;color:var(--m);font-weight:600}
 .fld.f-warn{box-shadow:inset 4px 0 0 #e39a12;padding-left:12px}
 .fld.f-ok{box-shadow:inset 4px 0 0 #2f9e5b;padding-left:12px}
 .chip.c-ok{background:#e3f4ea;color:#1f7443}.chip.c-warn{background:#fdf1d6;color:#8a5b00}.chip.c-bad{background:#fbe4df;color:#9b2c1b}
-@media print{.pv-bad{background:#fbe4df!important}.pv-warn{background:#fdf1d6!important}.pv-ok{background:#e3f4ea!important}}
+.pv-bad{background:#fbe4df!important}.pv-warn{background:#fdf1d6!important}.pv-ok{background:#e3f4ea!important}
 
 /* précision libre sous une question */
 .plus{margin-top:8px;background:none;border:1px dashed #b9c3d4;border-radius:10px;padding:8px 12px;color:var(--b);font-weight:600;cursor:pointer;min-height:40px}
 .notebox{margin-top:8px}
 .notebox textarea{background:#fbfcfe}
-@media print{.pnt{font-weight:400;font-style:italic;color:var(--m);margin-top:.5mm}}
+.pnt{font-weight:400;font-style:italic;color:var(--m);margin-top:.5mm}
 
 /* glisser pour supprimer */
 .swipe{position:relative;margin:10px 0;border-radius:14px;overflow:hidden}
@@ -205,3 +208,17 @@ details.danger summary{cursor:pointer;color:var(--m);font-weight:600}
 details.corr{margin-top:8px}
 details.corr summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px;padding:6px 0}
 details.corr .btn{width:100%;margin-top:6px}
+
+/* rendu PDF hors écran */
+.pdfwrap{position:fixed;left:-10000px;top:0;width:711px;background:#fff;color:var(--n)}
+.pdfwrap .pp{margin-bottom:0}
+.pdfwrap .pp h2{display:flex;align-items:center}
+#pdfready{position:fixed;inset:0;background:rgba(20,26,40,.55);z-index:25;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+#pdfready[hidden]{display:none}
+#pdfready .sheet{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:520px}
+#pdfready .sheet b{display:block;font-size:17px;margin-bottom:4px}
+#pdfready .row-btns{margin-bottom:0}
+.sig-hint{font-size:12px;color:var(--m);margin-top:6px;text-align:center}
+table.dv td{height:auto;padding:1.2mm .8mm}
+table.dv td.r{text-align:right;white-space:nowrap}
+table.dv tr.sum td{font-weight:800;border-top:1.2px solid var(--n)}

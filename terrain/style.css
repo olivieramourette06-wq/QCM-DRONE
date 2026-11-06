@@ -185,3 +185,14 @@ details.danger summary{cursor:pointer;color:var(--m);font-weight:600}
 .notebox{margin-top:8px}
 .notebox textarea{background:#fbfcfe}
 @media print{.pnt{font-weight:400;font-style:italic;color:var(--m);margin-top:.5mm}}
+
+/* glisser pour supprimer */
+.swipe{position:relative;margin:10px 0;border-radius:14px;overflow:hidden}
+.swipe:not(.drag):not(.open) .del{visibility:hidden}
+.swipe .dossier{margin:0;position:relative;z-index:1;transition:transform .2s ease;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+.swipe .del{position:absolute;top:0;bottom:0;width:96px;border:0;background:#c2412d;color:#fff;font-weight:700;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.swipe .del span{font-size:12px}
+.del-l{left:0}.del-r{right:0}
+#toast{display:flex;align-items:center;gap:14px}
+#toast[hidden]{display:none}
+.toast-btn{background:none;border:0;color:#f5b82e;font-weight:800;font-size:15px;padding:6px 4px;cursor:pointer}

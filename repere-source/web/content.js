@@ -13,7 +13,7 @@ const N=(question,but,choices,relances=[])=>({question,but,choices,relances});
 function tree(t){let i=t.inst;const n={
 depart:N(`Aujourd’hui, comment observez-vous l’intérieur de vos ${i} ? Qui le fait, et à quel moment ?`,'Comprendre la pratique actuelle, sans présumer un besoin.',[
 C(`Quelqu’un entre pendant ${t.empty}.`,'descente'),C(`On regarde depuis ${t.access}, avec une lampe.`,'ouverture'),C('On ne regarde pas vraiment, sauf s’il y a un souci.','aucune'),C(`${t.control} s’en charge.`,'controle'),C(`C’est ${t.partner} qui s’en occupe.`,'presta'),C('Ça fonctionne bien comme ça.','satisfait')]),
-descente:N('Comment ça se passe concrètement : qui entre, avec quel matériel et combien de temps cela prend-il ?','Distinguer l’observation des autres interventions, sans juger.',[C('Deux personnes avec un détecteur ; cela prend du temps.','temps','temps'),C('Avec une échelle ; on a l’habitude.','habitude'),C('Un cordiste intervient ou un échafaudage est monté.','externe','temps'),C('Plus personne n’a vraiment envie d’y aller.','securite','sécurité')],[`Combien d’installations sont concernées ?`,'Qui reste dehors ?','L’entrée sert-elle aussi à nettoyer, mesurer ou réparer ?']),
+descente:N('Comment ça se passe concrètement : qui entre, avec quel matériel et combien de temps cela prend-il ?','Distinguer l’observation des autres interventions, sans juger.',[C('Deux personnes avec un détecteur ; cela prend du temps.','temps','temps'),C('Avec une échelle ; on a l’habitude.','habitude'),C('Un cordiste intervient ou un échafaudage est monté.','externe','temps'),C('Plus personne n’a vraiment envie d’y aller.','securite','sécurité')],[`Combien d’installations sont concernées ?`,'Qui reste dehors ?','L’entrée sert-elle aussi à des travaux : nettoyage, réparation ou contrôles réalisés par vos équipes ?']),
 ouverture:N(`Depuis ${t.access}, qu’est-ce que vous voyez bien, et qu’est-ce qui vous échappe ?`,'Laisser le client nommer les zones non vues.',[C('On voit le fond, mais pas le haut des parois.','visiZones','visibilité'),C('La lampe ne porte pas assez loin.','visiZones','visibilité'),C('On voit l’essentiel, cela nous suffit.','satisfaitVisi')]),
 aucune:N(`Qu’est-ce qui vous amènerait à regarder l’intérieur de vos ${i} ?`,'Identifier un déclencheur réel, s’il existe.',[C(t.id==='eau'?'Une fuite ou une question sur l’eau stockée.':t.id==='industrie'?'Un arrêt inhabituel ou une observation de notre technicien.':'Une fuite, une odeur ou une question sur le produit.','decouverte'),C('Rien actuellement : nos installations sont récentes.','fin:none'),C('On n’a pas le temps d’y penser.','temps','temps')]),
 controle:N('Ce passage porte sur quoi exactement ? Qu’est-ce qu’on vous remet ensuite ?','Distinguer le travail de cet intervenant et les traces disponibles.',[C('L’intérieur est observé et nous recevons un compte rendu.','suiviInteret'),C('Certaines zones intérieures restent non vues.','visiZones','visibilité'),C('Ce passage doit être réalisé par cet organisme.','reglementaire')]),
@@ -98,7 +98,7 @@ FINISH.horsperimetre={name:'Demande hors périmètre',facet:'Ne pas proposer cet
 function maritimeTree(t){const port=métier(t).id==='port',vol=port?'caissons de pontons':'réservoirs d’eau douce et compartiments',who=port?'le responsable technique du port':'le chef mécanicien';return {
  depart:N(port?'Avant les travaux sur les pontons, comment observez-vous l’intérieur des caissons ?':'Avant de préparer la work list du refit, comment observez-vous l’intérieur des réservoirs et compartiments ?','Comprendre la pratique actuelle avant de parler d’une solution.',[
  C('Une personne entre pour regarder et préparer les travaux.','entree'),C('Nous regardons depuis le trou d’homme, avec une lampe.','ouverture'),C('Le chantier ou l’applicateur nous transmet des photos.','images'),C('Nous n’ouvrons que lorsqu’un travail est déjà décidé.','aucune'),C(port?'Nous nous appuyons sur le dossier du contrôle prévu.':'Nous nous appuyons sur la visite de classe ou un contrôle imposé.','classe'),C('Nous avons déjà des images repérées qui nous suffisent.','satisfait'),C('La demande concerne une soute à gazole, des eaux noires ou grises, ou des hydrocarbures.','fin:horsperimetre'),C('La demande concerne la coque sous l’eau, l’extérieur ou un dossier après avarie.','fin:horsperimetre')]),
- entree:N('Cette entrée sert-elle uniquement à regarder, ou aussi à nettoyer, mesurer ou travailler au contact ?','Séparer la prise de vues des travaux qui restent nécessaires.',[
+ entree:N('Cette entrée sert-elle uniquement à regarder, ou aussi à des travaux réalisés par vos équipes : nettoyage, contrôles ou réparation ?','Séparer la prise de vues des travaux qui restent nécessaires.',[
  C('Uniquement à regarder ; l’organisation mobilise notre équipe.','temps','temps'),C('À regarder, mais nous souhaitons éviter ces entrées-là.','securiteTravaux','sécurité'),C('À nettoyer ou travailler ; regarder se fait au même moment.','images'),C('L’observation et les travaux sont déjà bien organisés.','satisfait')]),
  ouverture:N('Depuis le trou d’homme, quelles parties ne voyez-vous pas assez pour préparer les travaux ?','Faire désigner les zones manquantes sans supposer que tout est inaccessible.',[
  C(port?'Les parois hautes ou le dessus intérieur du caisson.':'Le dessous du pont ou les parties hautes.','visiZones','visibilité'),C('Les zones derrière les raidisseurs ou dans un autre compartiment.','visiZones','visibilité'),C('Nous voyons ce qui est utile à notre décision.','satisfait')]),
@@ -131,7 +131,7 @@ function maritimeTree(t){const port=métier(t).id==='port',vol=port?'caissons de
  tempsGroupe:N('Quels volumes seraient disponibles à sec sur le même vendredi d’hiver ?','Vérifier le regroupement avec le planning du responsable.',[
  C('Plusieurs volumes sur le même site et le même créneau.','fin:temps','temps'),C('Des volumes disponibles à des dates différentes.','fin:temps','temps'),C('Il faut d’abord le confirmer avec le responsable du planning.','fin:acadrer')]),
  securiteTravaux:N('Quelles entrées souhaitez-vous éviter, et quels travaux imposent toujours une intervention humaine ?','Limiter la proposition aux prises de vues, sans promettre de supprimer les travaux.',[
- C('Les entrées pour regarder uniquement ; les équipes entrent ensuite pour les travaux.','fin:securite','sécurité'),C('Il faudrait aussi faire des mesures au contact ou réparer.','images'),C('Toutes les entrées servent aux travaux, les images actuelles suffisent.','fin:none')])
+ C('Les entrées pour regarder uniquement ; les équipes entrent ensuite pour les travaux.','fin:securite','sécurité'),C('Nos équipes doivent aussi y travailler ou réparer.','images'),C('Toutes les entrées servent aux travaux, les images actuelles suffisent.','fin:none')])
 };}
 FINISH.acadrer={name:'Besoin à préciser',facet:'Poursuivre le cadrage',value:'Ne pas présenter de prestation tant que le volume, l’usage ou la disponibilité restent inconnus.',deliver:'Prochain échange avec le responsable technique et le plan des volumes.'};
 const beforeMaritimeTree=tree;tree=function(t){return t.id==='maritime'?maritimeTree(t):beforeMaritimeTree(t);};
@@ -169,11 +169,11 @@ return {
   C('Une journée de nacelle pour une heure à regarder.','temps','temps'),
   C(oa?'Une procédure d’espace confiné : mesure d’air, surveillant, parfois un cordiste.':'Un échafaudage, une autorisation et plusieurs semaines de délai.','securiteTravaux',oa?'sécurité':'temps'),
   C('C’est prévu dans nos marchés ; cela ne pose pas de difficulté.','satisfait')]),
- securiteTravaux:N('Cette entrée sert-elle uniquement à regarder, ou aussi à sonder, mesurer et toucher la structure ?','Ne pas promettre de supprimer les entrées nécessaires au diagnostic.',[
+ securiteTravaux:N('Cette entrée sert-elle uniquement à regarder, ou aussi à l’examen au contact que réalise votre inspecteur ?','Ne pas promettre de supprimer les entrées nécessaires au diagnostic.',[
   C('Surtout à regarder, pour savoir où concentrer l’inspection.','visiZones','sécurité'),
   C('Nous voulons surtout éviter ces entrées-là.','fin:securite','sécurité'),
-  C('Il faut aussi sonder et mesurer au contact.','complement')]),
- complement:N('Des images de tout le volume, avant cette entrée, aideraient-elles à savoir où concentrer les mesures ?','Rester en appui de l’inspecteur, pas à sa place.',[
+  C('Notre inspecteur doit aussi examiner au contact.','complement')]),
+ complement:N('Des images de tout le volume, avant son entrée, l’aideraient-elles à savoir où concentrer son examen ?','Rester en appui de l’inspecteur, pas à sa place.',[
   C('Oui, pour cibler les zones à examiner.','visiZones','visibilité'),
   C('Non, l’inspecteur doit tout voir lui-même.','fin:none')]),
  ouverture:N('Depuis l’accès, qu’est-ce que vous voyez bien, et qu’est-ce qui vous échappe ?','Laisser le client nommer les zones non vues.',[
@@ -250,7 +250,7 @@ batiments:[
  ['Nous avons déjà une nacelle ou des cordistes.','Si leur intervention répond à votre besoin, je ne propose pas de doublon. Je peux être utile quand l’accès sert uniquement à regarder : comparons le coût de leur mise en place au mien, sur un même volume.'],
  ['Pouvez-vous nous dire si la pile ou la charpente est saine ?','Non. Je montre et je situe : « une ligne visible sur la face nord, à 12 m de haut ». Votre bureau d’études caractérise et décide ; le classement de l’ouvrage reste le sien.'],
  ['Vos images remplacent-elles l’inspection détaillée ?','Non. Elles la préparent : l’inspecteur sait où regarder. L’inspection détaillée et le contrôle technique restent faits par les professionnels qualifiés.'],
- ['Vous mesurez les fissures ?','Non : ni ouverture de fissure, ni épaisseur, ni flèche. Une taille éventuelle est une estimation visuelle, écrite comme telle.'],
+ ['Vous mesurez les fissures ?','Non. Je ne mesure rien et je ne qualifie pas ce que je vois : je montre et je situe. La caractérisation reste à votre bureau d’études.'],
  ['Et l’amiante ?','Je demande le repérage (DTA ou repérage avant travaux) avant toute mission. Je ne vole pas près d’un flocage ou d’un matériau friable non traité.'],
  ['Et l’air dans la pile ou le caisson ?','Je contrôle l’oxygène et le CO₂ à l’ouverture, et une mesure complète si votre règlement l’exige. Personne n’entre : seul le drone entre.'],
  ['Vous pouvez filmer aussi la façade ou le tablier ?','Non, je vole uniquement à l’intérieur, avec un décollage depuis l’intérieur du volume. Pour l’extérieur, je peux vous orienter vers un télépilote spécialisé.'],
@@ -258,7 +258,7 @@ batiments:[
  ['Il nous faut quelqu’un tout de suite.','Je n’interviens ni en urgence ni après sinistre. Les dates sont fixées plusieurs semaines à l’avance, sur votre planning de travaux.']],
 maritime:[
  ['Vous faites la visite de classe ?','Non. Les visites réglementaires restent à la société de classification. Mes images servent à préparer la work list et le chiffrage.'],
- ['Le réservoir est-il corrodé ?','Je décris sans conclure : « mes images montrent une zone orangée le long de la soudure ». Le chantier ou l’applicateur caractérise.'],
+ ['Le réservoir est-il corrodé ?','Je ne qualifie pas ce que je vois. Je situe : « mes images montrent une zone orangée le long de la soudure ». Le chantier ou l’applicateur caractérise.'],
  ['Pouvez-vous regarder la coque sous l’eau ?','Non, je reste à l’intérieur des volumes à sec. Je vous oriente vers un spécialiste sous-marin.'],
  ['Et la discrétion ?','Aucun nom de bateau ni de propriétaire dans mes exemples ou mes références. Les fichiers vont au destinataire convenu, par un lien sécurisé.'],
  ['Et les soutes à gazole ou les eaux noires ?','Hors périmètre. Eau douce, compartiments vides, coquerons ou ballasts vidés seulement, après étude de faisabilité.'],

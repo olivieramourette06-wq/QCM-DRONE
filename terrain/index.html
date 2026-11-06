@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d2a44">
+<title>Terrain Stereo 3</title>
+<meta name="description" content="Dossiers de mission : questionnaire, devis, bon d'intervention signé sur place. Hors ligne, données sur l'appareil.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Terrain">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="app"><main id="main"></main></div>
+<div id="print" aria-hidden="true"></div>
+<div id="toast" role="status" hidden></div>
+<div id="sigmodal" hidden>
+  <div class="sigpanel">
+    <div class="sighead"><b id="sig-title">Signature</b><button type="button" class="link" id="sig-cancel">Annuler</button></div>
+    <canvas id="sigcanvas"></canvas>
+    <p class="muted small">Signer au doigt dans le cadre. Tourner le téléphone à l’horizontale donne plus de place.</p>
+    <div class="row-btns"><button type="button" class="btn" id="sig-clear">Effacer</button><button type="button" class="btn primary" id="sig-ok">Valider la signature</button></div>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body></html>

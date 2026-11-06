@@ -81,7 +81,7 @@ const test = async (nom, fn) => { try { await fn(); ok.push(nom); } catch (e) { 
     assert(r.al.some(a => a.startsWith('bad:Moins de 5 unités')), JSON.stringify(r.al));
     assert(r.al.some(a => a.includes('Localisation')));
   });
-  await test('T10 bis · rapport sur une journée surchargée : l’alerte reste', async () => { const r = await I({proc: 12}, {days: '1', rap: true}); assert(r.al.some(a => a.includes('Plus de 9 unités'))); });
+  await test('T10 bis · rapport sur une journée surchargée : l’alerte reste', async () => { const r = await I({proc: 12}, {days: '1', rap: true}); assert(r.al.some(a => a.includes('Plus de 10 unités'))); });
 
   // Restauration : un dossier plus récent dans le fichier est proposé et appliqué en fusion
   await test('P1 · restauration : le plus récent gagne, copie de sécurité, annulation', async () => {

@@ -57,7 +57,7 @@ const SECTEURS = {
         {id:'contact', type:'text', l:'Interlocuteur'},
         {id:'tel', type:'tel', l:'Téléphone'},
         {id:'email', type:'email', l:'E-mail'},
-        {id:'adresse', type:'textarea', l:'Adresse du site'},
+        {id:'adresse', type:'adresse', l:'Adresse du site'},
       ]},
       {t:'Les cuves', f:[
         {id:'nbP', type:'num', l:'Nombre de petites cuves (jusqu’à 300 hL)'},
@@ -111,7 +111,7 @@ const SECTEURS = {
         {id:'contact', type:'text', l:'Interlocuteur et fonction'},
         {id:'tel', type:'tel', l:'Téléphone'},
         {id:'email', type:'email', l:'E-mail'},
-        {id:'adresse', type:'textarea', l:'Adresse du site'},
+        {id:'adresse', type:'adresse', l:'Adresse du site'},
       ]},
       {t:'Les installations', f:[
         {id:'qty', type:'qty', l:'Nombre d’ouvrages à voir, par type', h:'Réseaux en hauteur d’entrepôt : créer plutôt un dossier « Bâtiments et ouvrages ».'},
@@ -166,7 +166,7 @@ const SECTEURS = {
         {id:'gestionnaire', type:'text', l:'Gestionnaire de l’ouvrage'},
         {id:'tel', type:'tel', l:'Téléphone'},
         {id:'email', type:'email', l:'E-mail'},
-        {id:'adresse', type:'textarea', l:'Ouvrage ou bâtiment, commune'},
+        {id:'adresse', type:'adresse', l:'Ouvrage ou bâtiment, commune', ph:'Ouvrage, lieu-dit ou voie'},
       ]},
       {t:'Les volumes', f:[
         {id:'qty', type:'qty', l:'Nombre de piles, travées, salles ou tranches, par type'},

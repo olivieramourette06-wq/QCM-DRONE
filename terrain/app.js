@@ -39,6 +39,52 @@ function toast(t, ms = 2200, action, fn) {
 const dossier = id => S.dossiers.find(d => d.id === id);
 function touch(d) { d.maj = Date.now(); save(); }
 
+/* ---------- trajet depuis le point de départ (hors ligne) ----------
+   Estimation à partir du centre de la commune : distance à vol d'oiseau × facteur de route,
+   vitesse moyenne qui monte avec la distance (ville → autoroute). À corriger avec Plans si besoin. */
+let communesP = null;
+function chargerCommunes() {
+  if (self.COMMUNES) return Promise.resolve(self.COMMUNES);
+  if (!communesP) communesP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'communes.js'; s.onload = () => ok(self.COMMUNES); s.onerror = () => { communesP = null; ko(); }; document.head.appendChild(s); });
+  return communesP;
+}
+const communesDe = cp => (self.COMMUNES && self.COMMUNES[cp]) || [];
+function coordCommune(cp, ville) { const l = communesDe(cp); return l.find(c => c[0] === ville) || (l.length === 1 ? l[0] : null); }
+function volOiseau(a, b) {
+  const r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[2] - a[2]) * r;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+const MONTAGNE = ['04', '05', '73', '74', '38', '65', '09', '66', '48', '15', '63', '2A', '2B'];
+function estimerTrajet(cp, ville) {
+  const r = S.reglages, A = coordCommune(r.departCp || '06110', r.departVille || 'Le Cannet'), Bc = coordCommune(cp, ville);
+  if (!A || !Bc) return null;
+  const vol = volOiseau(A, Bc), km = Math.max(1, vol * (vol < 30 ? 1.35 : 1.25));
+  const v = Math.min(100, Math.max(45, 45 + km * 0.9));
+  return {km: Math.round(km), min: Math.round(6 + km / v * 60), montagne: MONTAGNE.includes(Bc[3]) || (Bc[3] === '06' && Bc[1] > 43.8)};
+}
+const hm = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+function trajet(q) {
+  const est = q.trajetEst || null;
+  const km = +q.trajetKm || (est && est.km) || 0, min = +q.trajetMin || (est && est.min) || 0;
+  if (!km || !min) return null;
+  const inclus = min <= 90, kmInclus = inclus ? km : Math.round(km * 90 / min);
+  const kmFact = inclus ? 0 : 2 * (km - kmInclus);
+  return {km, min, est, saisi: !!(+q.trajetKm || +q.trajetMin), montagne: est && est.montagne, inclus, kmInclus, kmFact, montant: kmFact * KM};
+}
+function texteTrajet(q, court) {
+  const t = trajet(q), dep = S.reglages.departVille || 'Le Cannet';
+  if (!t) return q.cp && q.cp.length === 5 && !communesDe(q.cp).length && self.COMMUNES ? '<div class="alert warn"><span>Code postal inconnu : vérifie-le, ou saisis les km et la durée à la main.</span></div>' : '';
+  const src = t.saisi ? 'saisi à la main' : 'estimation';
+  const ligne = `🚗 <b>${esc(dep)} → ${esc(q.ville || '')}</b> : ${t.km} km, ${hm(t.min)} aller <small>(${src})</small>`;
+  const regle = t.inclus
+    ? `<div class="alert ok"><span><b>Déplacement inclus dans le forfait</b> : moins de 1 h 30 de route.</span></div>`
+    : `<div class="alert warn"><span><b>Déplacement facturé en plus</b> : la 1<sup>re</sup> heure et demie (≈ ${t.kmInclus} km) est incluse ; le reste est facturé à l’aller et au retour : 2 × (${t.km} − ${t.kmInclus}) = <b>${t.kmFact} km × 0,60 € = ${eur(t.montant)} HT</b>.${t.min > 150 ? ' Plus de 2 h 30 de route : prévoir une nuitée.' : ''}</span></div>`;
+  const mont = t.montagne && !t.saisi ? '<div class="alert info"><span>Route de montagne : l’estimation peut être courte, vérifie la durée dans Plans.</span></div>' : '';
+  return `<div class="trajet"><div>${ligne}</div>${regle}${mont}</div>`;
+}
+function routeDepuis(min) { return min <= 90 ? 'moins de 1 h 30' : min <= 180 ? '1 h 30 à 3 h' : 'plus de 3 h'; }
+
 /* ---------- calculs ---------- */
 const sumQty = (q, items) => items.reduce((s, o) => s + n0((q || {})[o.id]), 0);
 function ouvMin(q) { const o = q.ouv || {}; const a = +o.l, b = +o.h; return a && b ? Math.min(a, b) : (a || b || 0); }
@@ -46,10 +92,11 @@ const veutRapport = q => q.livrable === LIVRABLE[1];
 
 function calcDefaut(d) {
   const q = d.q, sec = SECTEURS[d.secteur];
-  if (d.secteur === 'agri') return {p: n0(q.nbP), g: n0(q.nbG), rapport: veutRapport(q), carnet: q.suivi === 'oui', urgence: false, loin: false, km: 0, nuit: false, nn: 1, nc: 90};
+  const tr = trajet(q);
+  if (d.secteur === 'agri') return {p: n0(q.nbP), g: n0(q.nbG), rapport: veutRapport(q), carnet: q.suivi === 'oui', urgence: false, loin: !!(tr && !tr.inclus), km: tr ? tr.kmFact : 0, nuit: false, nn: 1, nc: 90};
   const nOuv = sumQty(q.qty, sec.items), m = ouvMin(q);
   return {qty: Object.assign({}, q.qty || {}), acces: m >= 40 && m < 45 ? nOuv : 0, corro: 0, hyg: false,
-    arret: d.secteur === 'indus' && (q.pourquoi || []).includes('avant un arrêt technique'), rap: veutRapport(q), days: 'auto', km: 0, contrat: '0'};
+    arret: d.secteur === 'indus' && (q.pourquoi || []).includes('avant un arrêt technique'), rap: veutRapport(q), days: 'auto', km: tr ? tr.kmFact : 0, contrat: '0'};
 }
 const calcV = d => d.calc && d.calc.manuel ? d.calc.v : calcDefaut(d);
 
@@ -300,6 +347,12 @@ function vueReglages() {
       <label class="fld"><span>Télépilote</span><input id="r-pil" value="${esc(r.pilote)}"></label>
       <label class="fld"><span>E-mail de contact</span><input id="r-mail" type="email" value="${esc(r.email)}"></label>
     </section>
+    <h2>Point de départ des trajets</h2>
+    <section class="card pad">
+      <label class="fld"><span>Adresse</span><input id="r-dadr" value="${esc(r.departAdresse || '06110 Le Cannet')}"></label>
+      <div class="fld two"><label><span>Code postal</span><input id="r-dcp" inputmode="numeric" maxlength="5" value="${esc(r.departCp || '06110')}"></label><label><span>Commune</span><input id="r-dville" value="${esc(r.departVille || 'Le Cannet')}"></label></div>
+      <p class="muted small">Règle des tarifs : déplacement inclus jusqu’à 1 h 30 de route ; au-delà, les km qui dépassent sont facturés 0,60 €, aller et retour.</p>
+    </section>
     <h2>Sauvegarde</h2>
     <section class="card pad">
       <p>Les dossiers et les signatures ne quittent pas cet appareil. La sauvegarde crée un fichier que tu ranges où tu veux (Fichiers, iCloud, ordinateur) ; il permet aussi de passer sur un autre appareil.</p>
@@ -311,6 +364,7 @@ function vueReglages() {
     <section class="card pad"><p>La signature au doigt sert de preuve de passage. Au lancement de la société, prévoir une signature électronique (type Yousign, solution française) pour les devis et les contrats ; elle passera alors par un service en ligne, avec l’accord du client.</p></section>`;
   const bind = (id, k) => $(id).oninput = e => { r[k] = e.target.value; save(); };
   bind('#r-soc', 'societe'); bind('#r-pil', 'pilote'); bind('#r-mail', 'email');
+  bind('#r-dadr', 'departAdresse'); bind('#r-dcp', 'departCp'); bind('#r-dville', 'departVille');
   $('#exp').onclick = () => {
     const blob = new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `terrain-sauvegarde-${today()}.json`;
@@ -362,6 +416,19 @@ function champ(f, d) {
     body = `<div class="dims"><input type="number" inputmode="numeric" min="0" data-k="l" value="${esc(o.l || '')}" aria-label="largeur"><span>×</span><input type="number" inputmode="numeric" min="0" data-k="h" value="${esc(o.h || '')}" aria-label="hauteur"><span>cm</span></div><div class="hint" id="h-ouv"></div>`;
     return `<div class="fld" data-id="${f.id}">${head}${body}</div>`;
   }
+  if (f.type === 'adresse') {
+    const q = d.q, voie = q.voie ?? (q.cp ? '' : (q.adresse || ''));
+    const dep = S.reglages.departAdresse || '06110 Le Cannet';
+    body = `<input data-a="voie" placeholder="${esc(f.ph || 'N° et voie')}" value="${esc(voie)}" autocomplete="off">
+      <div class="two cpville"><input data-a="cp" inputmode="numeric" maxlength="5" placeholder="Code postal" value="${esc(q.cp || '')}" autocomplete="off"><select data-a="ville" aria-label="Commune"><option value="">${q.ville ? esc(q.ville) : 'Commune'}</option></select></div>
+      <div id="trajet-box"></div>
+      <details class="corr"><summary>Corriger le trajet (km, durée)</summary>
+        <div class="two"><label><span class="lbl">Km aller</span><input type="number" inputmode="numeric" min="0" data-a="trajetKm" value="${esc(q.trajetKm || '')}" placeholder="${esc(q.trajetEst ? q.trajetEst.km : '')}"></label>
+        <label><span class="lbl">Durée aller (min)</span><input type="number" inputmode="numeric" min="0" data-a="trajetMin" value="${esc(q.trajetMin || '')}" placeholder="${esc(q.trajetEst ? q.trajetEst.min : '')}"></label></div>
+        <a class="btn" id="plans" target="_blank" rel="noopener">Vérifier l’itinéraire dans Plans</a>
+        <p class="muted small">Plans s’ouvre en ligne avec l’adresse : à toi de choisir. Le calcul de l’appli, lui, reste sur le téléphone (centre de la commune, ±15 % environ).</p></details>`;
+    return `<div class="fld" data-id="${f.id}"><span class="lbl">${esc(f.l)}</span>${body}</div>`;
+  }
   if (f.type === 'textarea') body = `<textarea rows="2" name="${name}">${esc(v || '')}</textarea>`;
   else if (f.type === 'num') body = `<div class="unit"><input type="number" inputmode="decimal" step="${f.step || '1'}" min="0" name="${name}" value="${esc(v ?? '')}">${f.u ? `<span>${esc(f.u)}</span>` : ''}</div>`;
   else body = `<input type="${f.type === 'tel' ? 'tel' : f.type === 'email' ? 'email' : 'text'}" name="${name}" value="${esc(v || '')}" ${f.type === 'tel' ? 'inputmode="tel" autocomplete="off"' : ''}>`;
@@ -399,6 +466,7 @@ function paneQ(d, el) {
     $('#titre').textContent = d.q.client || 'Client sans nom';
   };
   const set = (k, v) => { d.q[k] = v; if (d.bon.signe) return; touch(d); deps(); };
+  const syncRoute = () => { $$('input[name="f-route"]', el).forEach(i => i.checked = i.value === d.q.route); };
   sec.sections.forEach(s => s.f.forEach(f => {
     const w = $(`[data-id="${f.id}"]`, el);
     const nb = $('[data-note]', w);
@@ -407,6 +475,29 @@ function paneQ(d, el) {
     if (f.type === 'radio') $$('input[type=radio]', w).forEach(i => i.onchange = () => set(f.id, i.value));
     else if (f.type === 'multi') $$('input[type=checkbox]', w).forEach(i => i.onchange = () => set(f.id, $$('input:checked', w).map(x => x.value)));
     else if (f.type === 'qty') wireSteppers(w, (id, n) => { const q = Object.assign({}, d.q.qty || {}); q[id.slice(4)] = n; set('qty', q); });
+    else if (f.type === 'adresse') {
+      const [iv, icp, sel] = ['voie', 'cp', 'ville'].map(k => $(`[data-a="${k}"]`, w));
+      const compose = () => { d.q.adresse = [d.q.voie, [d.q.cp, d.q.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '); };
+      const recalc = () => {
+        d.q.trajetEst = d.q.cp && d.q.ville ? estimerTrajet(d.q.cp, d.q.ville) : null;
+        const tr = trajet(d.q); if (tr) d.q.route = routeDepuis(tr.min);
+        compose(); set('adresse', d.q.adresse); syncRoute();
+        $('#trajet-box', w).innerHTML = texteTrajet(d.q);
+        const dep = S.reglages.departAdresse || '06110 Le Cannet';
+        $('#plans', w).href = 'https://maps.apple.com/?dirflg=d&saddr=' + encodeURIComponent(dep) + '&daddr=' + encodeURIComponent(d.q.adresse || '');
+      };
+      const remplir = () => {
+        const l = communesDe(d.q.cp || '');
+        sel.innerHTML = l.length ? (l.length > 1 ? '<option value="">Choisir la commune</option>' : '') + l.map(c => `<option ${c[0] === d.q.ville ? 'selected' : ''}>${esc(c[0])}</option>`).join('') : `<option value="">${d.q.cp && d.q.cp.length === 5 ? 'Code inconnu' : 'Commune'}</option>`;
+        if (l.length === 1) d.q.ville = l[0][0]; else if (!l.some(c => c[0] === d.q.ville)) d.q.ville = '';
+        recalc();
+      };
+      iv.oninput = () => { d.q.voie = iv.value; recalc(); };
+      icp.oninput = () => { icp.value = icp.value.replace(/\D/g, '').slice(0, 5); d.q.cp = icp.value; if (icp.value.length === 5) chargerCommunes().then(remplir).catch(() => toast('Liste des communes indisponible')); else { d.q.ville = ''; remplir(); } };
+      sel.onchange = () => { d.q.ville = sel.value; recalc(); };
+      $$('[data-a="trajetKm"],[data-a="trajetMin"]', w).forEach(i => i.oninput = () => { d.q[i.dataset.a] = i.value; recalc(); });
+      if (d.q.cp) chargerCommunes().then(remplir).catch(() => {}); else recalc();
+    }
     else if (f.type === 'dims') $$('input', w).forEach(i => i.oninput = () => { const o = Object.assign({}, d.q.ouv || {}); o[i.dataset.k] = i.value; set('ouv', o); });
     else { const i = $('input,textarea', w); i.oninput = () => set(f.id, f.type === 'num' ? i.value : i.value); }
   }));
@@ -453,6 +544,8 @@ function paneDevis(d, el) {
   }
   el.innerHTML = `${d.calc.manuel ? `<div class="alert info">✏️ <span>Devis ajusté à la main. <button class="link" id="c-reset">Reprendre les réponses du questionnaire</button></span></div>` : `<div class="alert ok">🔗 <span>Prérempli d’après le questionnaire. Toute modification ici prend le dessus.</span></div>`}
     ${lock ? '<div class="alert info">🔒 <span>Le bon est signé : le devis est figé.</span></div>' : ''}${carteVerdict(d, true)}
+    <section class="card pad"><h2><i>🚗</i>Déplacement</h2>${texteTrajet(d.q) || `<p class="muted">Renseigne le code postal et la commune dans le questionnaire : le trajet depuis ${esc(S.reglages.departVille || 'Le Cannet')} se calcule seul.</p>`}
+      ${(() => { const t = trajet(d.q), k = n0(v.km); return t && d.calc.manuel && k !== t.kmFact ? `<p class="muted small">Le devis utilise ${k} km facturés (ajusté à la main). <button class="link" id="c-km">Reprendre ${t.kmFact} km</button></p>` : ''; })()}</section>
     <div class="devis-grid"><div>${form}</div>
     <aside class="card pad total"><div class="tot-l">Total HT</div><div class="tot" id="c-tot">–</div><div class="muted" id="c-ttc"></div>
       <div class="stats" id="c-stats"></div><div id="c-al"></div><div class="lines" id="c-lines"></div>
@@ -467,6 +560,7 @@ function paneDevis(d, el) {
   $$('input[type=number][data-k], select[data-k]', el).forEach(i => (i.tagName === 'SELECT' ? i.onchange = null : 0, i[i.tagName === 'SELECT' ? 'onchange' : 'oninput'] = () => { v[i.dataset.k] = i.value; commit(); }));
   if (lock) $$('input,select', el).forEach(i => i.disabled = true);
   if ($('#c-reset')) $('#c-reset').onclick = reset;
+  if ($('#c-km')) $('#c-km').onclick = () => { const t = trajet(d.q); v.km = t.kmFact; if (d.secteur === 'agri') v.loin = !t.inclus; commit(); paneDevis(d, el); };
   let txt = '';
   function upd() {
     const r = d.secteur === 'agri' ? calcAgri(v) : calcIU(v, d);

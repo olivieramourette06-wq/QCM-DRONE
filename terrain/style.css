@@ -159,3 +159,29 @@ details.danger summary{cursor:pointer;color:var(--m);font-weight:600}
   table.qa td{height:auto;font-weight:600}
   .vide{color:#aaa;font-weight:400}
 }
+
+/* ---------- feu vert / orange / rouge ---------- */
+.verdict{border-radius:14px;padding:12px 14px;margin:10px 0;border:2px solid}
+.verdict .vhead{display:flex;align-items:center;gap:8px;font-size:18px}
+.verdict .vhead .link{margin-left:auto}
+.verdict ul{margin:8px 0 0;padding:0;list-style:none}
+.verdict li{position:relative;padding:5px 0 5px 20px;font-size:14px;line-height:1.4;border-top:1px solid rgba(0,0,0,.06)}
+.verdict li::before{content:"";position:absolute;left:2px;top:11px;width:10px;height:10px;border-radius:50%}
+.r-ok::before{background:#2f9e5b}.r-warn::before{background:#e39a12}.r-bad::before{background:#c2412d}
+.v-ok.verdict{background:#e3f4ea;border-color:#2f9e5b;color:#1f5a37}
+.v-warn.verdict{background:#fdf1d6;border-color:#e39a12;color:#6d4900}
+.v-bad.verdict{background:#fbe4df;border-color:#c2412d;color:#7b2416}
+.mini{position:sticky;top:58px;z-index:3;display:block;margin:0 0 0 auto;padding:6px 12px;border:0;border-radius:20px;font-weight:700;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+.mini.v-ok{background:#2f9e5b;color:#fff}.mini.v-warn{background:#f5b82e;color:#3d2a00}.mini.v-bad{background:#c2412d;color:#fff}
+.fais{border-color:#b9c3d4}
+.fld.f-bad{box-shadow:inset 4px 0 0 #c2412d;padding-left:12px}
+.fld.f-warn{box-shadow:inset 4px 0 0 #e39a12;padding-left:12px}
+.fld.f-ok{box-shadow:inset 4px 0 0 #2f9e5b;padding-left:12px}
+.chip.c-ok{background:#e3f4ea;color:#1f7443}.chip.c-warn{background:#fdf1d6;color:#8a5b00}.chip.c-bad{background:#fbe4df;color:#9b2c1b}
+@media print{.pv-bad{background:#fbe4df!important}.pv-warn{background:#fdf1d6!important}.pv-ok{background:#e3f4ea!important}}
+
+/* précision libre sous une question */
+.plus{margin-top:8px;background:none;border:1px dashed #b9c3d4;border-radius:10px;padding:8px 12px;color:var(--b);font-weight:600;cursor:pointer;min-height:40px}
+.notebox{margin-top:8px}
+.notebox textarea{background:#fbfcfe}
+@media print{.pnt{font-weight:400;font-style:italic;color:var(--m);margin-top:.5mm}}

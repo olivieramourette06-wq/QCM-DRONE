@@ -183,6 +183,15 @@ function heuresInspection(d) {
   return ok ? num(tot / 60) : '';
 }
 
+/* ---------- feu vert / orange / rouge ---------- */
+const fais = d => faisabilite(d.secteur, d.q);
+function carteVerdict(d, court) {
+  const v = fais(d), [lib, ic] = VERDICT[v.niveau];
+  const list = v.raisons.filter(r => !court || r.n !== 'ok');
+  return `<div class="verdict v-${v.niveau}"><div class="vhead"><span class="vic">${ic}</span><b>${lib}</b>${court ? `<a href="#/d/${d.id}/q" class="link small">voir le questionnaire</a>` : ''}</div>
+    ${list.length ? `<ul>${list.map(r => `<li class="r-${r.n}">${esc(r.t)}</li>`).join('')}</ul>` : ''}</div>`;
+}
+
 /* ---------- nouveaux dossiers ---------- */
 function nouveau(secteur, base) {
   const d = {id: uid(), secteur, cree: Date.now(), maj: Date.now(), q: base ? JSON.parse(JSON.stringify(base.q)) : {},
@@ -226,7 +235,7 @@ function vueAccueil() {
       return `<a class="card dossier" href="#/d/${d.id}/q" data-s="${esc((d.q.client || '') + ' ' + (d.q.adresse || '') + ' ' + sec.nom).toLowerCase()}">
         <span class="ic">${sec.icone}</span>
         <span class="grow"><b>${esc(d.q.client || 'Client sans nom')}</b><small>${esc(sec.nom)}${d.bon.num ? ' · ' + esc(d.bon.num) : ''} · ${frDate(d.bon.date)}</small>
-          <span class="chips"><span class="chip">Questionnaire ${e.rep}/${e.tot}</span>${e.total ? `<span class="chip">${eur(e.total)} HT</span>` : ''}${d.bon.signe ? '<span class="chip ok">Bon signé</span>' : d.bon.num ? '<span class="chip warn">Bon en cours</span>' : ''}</span></span>
+          <span class="chips">${(() => { const v = fais(d).niveau; return `<span class="chip c-${v}">${VERDICT[v][1]} ${VERDICT[v][0]}</span>`; })()}<span class="chip">Questionnaire ${e.rep}/${e.tot}</span>${e.total ? `<span class="chip">${eur(e.total)} HT</span>` : ''}${d.bon.signe ? '<span class="chip ok">Bon signé</span>' : d.bon.num ? '<span class="chip warn">Bon en cours</span>' : ''}</span></span>
         <span class="chev">›</span></a>`;
     }).join('') || `<div class="empty"><p><b>Aucun dossier pour l’instant.</b></p><p>Un dossier suit une mission du premier appel à la signature : le questionnaire préremplit le devis, puis le bon d’intervention, que le client signe au doigt sur place.</p></div>`}</div>
     <p class="foot-note">Les dossiers restent sur cet appareil : rien n’est envoyé en ligne. Pense à faire une sauvegarde de temps en temps (⚙︎).</p>`;
@@ -297,6 +306,9 @@ function champ(f, d) {
   if (f.type === 'radio' || f.type === 'multi') {
     const sel = f.type === 'multi' ? (v || []) : [v];
     body = `<div class="opts">${f.o.map(o => `<label class="opt"><input type="${f.type === 'multi' ? 'checkbox' : 'radio'}" name="${name}" value="${esc(o)}" ${sel.includes(o) ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>`;
+    const note = d.q[f.id + '__note'] || '';
+    body += `<button type="button" class="plus" data-note="${f.id}" ${note ? 'hidden' : ''}>＋ Préciser</button>
+      <div class="notebox" ${note ? '' : 'hidden'}><textarea rows="2" data-notein="${f.id}" placeholder="Décris la réponse du client avec ses mots…">${esc(note)}</textarea></div>`;
     return `<fieldset class="fld" data-id="${f.id}"><legend>${head}</legend>${body}</fieldset>`;
   }
   if (f.type === 'qty') {
@@ -327,8 +339,8 @@ function wireSteppers(root, onChange) {
 
 function paneQ(d, el) {
   const sec = SECTEURS[d.secteur];
-  el.innerHTML = `<div id="q-alerte"></div>
-    ${sec.sections.map((s, i) => `<section class="card pad"><h2><i>${i || '!'}</i>${esc(s.t)}</h2>${s.f.map(f => champ(f, d)).join('')}</section>`).join('')}
+  el.innerHTML = `<button type="button" id="q-mini" class="mini"></button><div id="q-alerte"></div>
+    ${sec.sections.map((s, i) => `<section class="card pad${s.fais ? ' fais' : ''}"><h2><i>${i < 2 ? '!' : i - 1}</i>${esc(s.t)}</h2>${s.f.map(f => champ(f, d)).join('')}</section>`).join('')}
     <div class="row-btns"><a class="btn primary" href="#/d/${d.id}/devis">Voir le devis ›</a><button class="btn" id="q-print">PDF du questionnaire</button></div>
     <details class="card pad danger"><summary>Autres actions</summary>
       <div class="row-btns"><button class="btn" id="q-dup">Dupliquer pour la prochaine visite</button><button class="btn red" id="q-del">Supprimer ce dossier</button></div>
@@ -336,7 +348,11 @@ function paneQ(d, el) {
   const lock = d.bon.signe;
   const deps = () => {
     sec.sections.forEach(s => s.f.forEach(f => { if (f.show) { const w = $(`[data-id="${f.id}"]`, el); if (w) w.hidden = !f.show(d.q); } }));
-    $('#q-alerte').innerHTML = sec.alerte(d.q) ? `<div class="alert bad">☎️ <span>${esc(sec.alerteTxt)}</span></div>` : '';
+    $('#q-alerte').innerHTML = carteVerdict(d);
+    const fv = fais(d), lv = {};
+    fv.raisons.forEach(r => { if (r.f && (!lv[r.f] || r.n === 'bad' || (r.n === 'warn' && lv[r.f] === 'ok'))) lv[r.f] = r.n; });
+    $$('[data-id]', el).forEach(w => { w.classList.remove('f-ok', 'f-warn', 'f-bad'); if (lv[w.dataset.id]) w.classList.add('f-' + lv[w.dataset.id]); });
+    $('#q-mini').className = 'mini v-' + fv.niveau; $('#q-mini').textContent = VERDICT[fv.niveau][1] + ' ' + VERDICT[fv.niveau][0];
     const m = ouvMin(d.q), h = $('#h-ouv', el);
     if (h) h.innerHTML = !m ? '' : m < 40 ? '<span class="bad-t">Moins de 40 cm : le Stereo 3 ne passe pas (cage obligatoire).</span>' : m < 45 ? '<span class="warn-t">Entre 40 et 45 cm : passage serré, majoration « accès serré » proposée au devis.</span>' : '<span class="ok-t">45 cm et plus : passage confortable.</span>';
     $('#titre').textContent = d.q.client || 'Client sans nom';
@@ -344,14 +360,18 @@ function paneQ(d, el) {
   const set = (k, v) => { d.q[k] = v; if (d.bon.signe) return; touch(d); deps(); };
   sec.sections.forEach(s => s.f.forEach(f => {
     const w = $(`[data-id="${f.id}"]`, el);
-    if (f.type === 'radio') $$('input', w).forEach(i => i.onchange = () => set(f.id, i.value));
-    else if (f.type === 'multi') $$('input', w).forEach(i => i.onchange = () => set(f.id, $$('input:checked', w).map(x => x.value)));
+    const nb = $('[data-note]', w);
+    if (nb) { nb.onclick = () => { nb.hidden = true; const bx = nb.nextElementSibling; bx.hidden = false; $('textarea', bx).focus(); };
+      $('[data-notein]', w).oninput = e => set(f.id + '__note', e.target.value.trim() ? e.target.value : ''); }
+    if (f.type === 'radio') $$('input[type=radio]', w).forEach(i => i.onchange = () => set(f.id, i.value));
+    else if (f.type === 'multi') $$('input[type=checkbox]', w).forEach(i => i.onchange = () => set(f.id, $$('input:checked', w).map(x => x.value)));
     else if (f.type === 'qty') wireSteppers(w, (id, n) => { const q = Object.assign({}, d.q.qty || {}); q[id.slice(4)] = n; set('qty', q); });
     else if (f.type === 'dims') $$('input', w).forEach(i => i.oninput = () => { const o = Object.assign({}, d.q.ouv || {}); o[i.dataset.k] = i.value; set('ouv', o); });
     else { const i = $('input,textarea', w); i.oninput = () => set(f.id, f.type === 'num' ? i.value : i.value); }
   }));
   if (lock) { $$('input,textarea,.step button', el).forEach(i => { if (!i.closest('details')) i.disabled = true; }); el.insertAdjacentHTML('afterbegin', '<div class="alert info">🔒 <span>Le bon est signé : le questionnaire est figé. Rouvre le bon pour le modifier.</span></div>'); }
   deps();
+  $('#q-mini').onclick = () => $('#q-alerte').scrollIntoView({behavior: 'smooth', block: 'center'});
   $('#q-print').onclick = () => imprimer(htmlQuestionnaire(d), `Questionnaire-${d.q.client || 'client'}`);
   $('#q-del').onclick = () => { if (confirm('Supprimer définitivement ce dossier et ses signatures ?')) { S.dossiers = S.dossiers.filter(x => x !== d); save(true); go('#/'); } };
   $('#q-dup').onclick = () => { const n = nouveau(d.secteur, d); toast('Dossier dupliqué'); go(`#/d/${n.id}/q`); };
@@ -391,7 +411,7 @@ function paneDevis(d, el) {
       <label class="fld"><span class="lbl">${d.secteur === 'indus' ? 'Carnet' : 'Suivi'}, si le client le souhaite</span><select data-k="contrat"><option value="0">Aucun</option><option value="0.1">2 journées ou plus par an · − 10 %</option><option value="0.15">4 journées ou plus par an · − 15 %</option></select></label></section>`;
   }
   el.innerHTML = `${d.calc.manuel ? `<div class="alert info">✏️ <span>Devis ajusté à la main. <button class="link" id="c-reset">Reprendre les réponses du questionnaire</button></span></div>` : `<div class="alert ok">🔗 <span>Prérempli d’après le questionnaire. Toute modification ici prend le dessus.</span></div>`}
-    ${lock ? '<div class="alert info">🔒 <span>Le bon est signé : le devis est figé.</span></div>' : ''}
+    ${lock ? '<div class="alert info">🔒 <span>Le bon est signé : le devis est figé.</span></div>' : ''}${carteVerdict(d, true)}
     <div class="devis-grid"><div>${form}</div>
     <aside class="card pad total"><div class="tot-l">Total HT</div><div class="tot" id="c-tot">–</div><div class="muted" id="c-ttc"></div>
       <div class="stats" id="c-stats"></div><div id="c-al"></div><div class="lines" id="c-lines"></div>
@@ -439,7 +459,7 @@ function paneBon(d, el) {
   const champB = ([k, l]) => { const ov = k in b.ov; return `<label class="fld"><span class="lbl">${esc(l)} ${ov ? `<button type="button" class="link small" data-reset="${k}">↺ questionnaire</button>` : (pre[k] ? '<em class="from">du questionnaire</em>' : '')}</span>
       ${k === 'adresse' || k === 'ouvrages' ? `<textarea rows="2" data-ov="${k}">${esc(bonGet(d, k))}</textarea>` : `<input data-ov="${k}" value="${esc(bonGet(d, k))}" ${k === 'tel' ? 'type="tel"' : ''}>`}</label>`; };
   const ckB = ([k, l]) => `<label class="opt"><input type="checkbox" data-ovck="${k}" ${bonGet(d, k) ? 'checked' : ''}><span>${esc(l)}</span></label>`;
-  el.innerHTML = `
+  el.innerHTML = `${!lock ? carteVerdict(d, true) : ''}
     ${lock ? `<div class="alert ok">✅ <span>Bon signé par le client le ${esc(new Date(b.sigClient.at).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'}))}. Il est figé.</span></div>` : ''}
     <section class="card pad"><div class="fld two"><label><span class="lbl">N° du bon</span><input value="${esc(b.num)}" data-b="num"></label><label><span class="lbl">Devis n°</span><input value="${esc(b.devis)}" data-b="devis"></label></div>
       <label class="fld"><span class="lbl">Date de la mission</span><input type="date" value="${esc(b.date)}" data-b="date"></label></section>
@@ -610,12 +630,13 @@ function htmlQuestionnaire(d) {
     const v = q[f.id];
     if (f.type === 'qty') return sec.items.filter(o => n0((v || {})[o.id])).map(o => `${n0(v[o.id])} × ${esc(o.nm)}`).join('<br>');
     if (f.type === 'dims') return v && (v.l || v.h) ? `${esc(v.l || '?')} × ${esc(v.h || '?')} cm` : '';
-    if (Array.isArray(v)) return esc(v.join(', '));
-    return v !== undefined && v !== '' ? esc(v) + (f.u ? ' ' + esc(f.u) : '') : '';
+    const nt = q[f.id + '__note'] ? `<div class="pnt">Précision : ${esc(q[f.id + '__note'])}</div>` : '';
+    if (Array.isArray(v)) return esc(v.join(', ')) + nt;
+    return (v !== undefined && v !== '' ? esc(v) + (f.u ? ' ' + esc(f.u) : '') : '') + nt;
   };
   return `<section class="pp pq"><div class="ptop"><div><div class="ptag">${soc} · QUESTIONNAIRE · ${esc(sec.nom.toUpperCase())}</div><h1>Préparons votre devis</h1></div><div class="pnum">Rempli le ${frDate(today())}</div></div>
-    ${sec.alerte(q) ? `<div class="pnote">⚠ ${esc(sec.alerteTxt)}</div>` : ''}
-    ${sec.sections.map((s, i) => `<div class="psec"><h2><i>${i || '!'}</i>${esc(s.t)}</h2><table class="qa">${s.f.filter(f => !f.show || f.show(q)).map(f => `<tr><th>${esc(f.l)}</th><td>${val(f) || '<span class="vide">—</span>'}</td></tr>`).join('')}</table></div>`).join('')}
+    ${(() => { const v = fais(d); return `<div class="pnote pv-${v.niveau}"><b>${VERDICT[v.niveau][0]}</b>${v.raisons.filter(r => r.n !== 'ok').map(r => '<br>· ' + esc(r.t)).join('')}</div>`; })()}
+    ${sec.sections.map((s, i) => `<div class="psec"><h2><i>${i < 2 ? '!' : i - 1}</i>${esc(s.t)}</h2><table class="qa">${s.f.filter(f => !f.show || f.show(q)).map(f => `<tr><th>${esc(f.l)}</th><td>${val(f) || '<span class="vide">—</span>'}</td></tr>`).join('')}</table></div>`).join('')}
     <div class="pfoot"><span>${esc(S.reglages.email || '')}</span><span>Questionnaire · Multinnov Stereo 3</span></div></section>`;
 }
 

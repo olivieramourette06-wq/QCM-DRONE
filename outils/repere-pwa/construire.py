@@ -21,7 +21,7 @@ if OUT.exists():
 OUT.mkdir()
 
 # 1. Fichiers de l'interface, tels quels
-for f in ['style.css', 'content.js', 'icon.svg']:
+for f in ['style.css', 'content.js', 'icon.svg', 'besoin.js']:
     shutil.copy(SRC / 'web' / f, OUT / f)
 shutil.copy(SRC / 'worker' / 'api.js', OUT / 'api.js')
 shutil.copy(SRC / 'worker' / 'catalog.js', OUT / 'catalog.js')
@@ -47,8 +47,8 @@ for old, new in [
 html = (SRC / 'web' / 'index.html').read_text(encoding='utf-8')
 html = must_replace(html, 'href="/icon.svg"', 'href="icon.svg"', 'index.html')
 html = must_replace(html, 'href="/style.css"', 'href="style.css"', 'index.html')
-html = must_replace(html, '<script src="/content.js"></script><script src="/app.js"></script>',
-                    '<script src="local-api.js"></script><script src="content.js"></script><script src="app.js"></script><script src="sauvegarde.js"></script>'
+html = must_replace(html, '<script src="/content.js"></script><script src="/app.js"></script><script src="/besoin.js"></script>',
+                    '<script src="local-api.js"></script><script src="content.js"></script><script src="app.js"></script><script src="besoin.js"></script><script src="sauvegarde.js"></script>'
                     '<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));</script>',
                     'index.html')
 html = must_replace(html, '</title>',

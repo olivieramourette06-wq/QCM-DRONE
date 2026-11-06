@@ -222,3 +222,16 @@ details.corr .btn{width:100%;margin-top:6px}
 table.dv td{height:auto;padding:1.2mm .8mm}
 table.dv td.r{text-align:right;white-space:nowrap}
 table.dv tr.sum td{font-weight:800;border-top:1.2px solid var(--n)}
+
+/* prospects Repère */
+.sous-titre{font-size:17px;margin:22px 2px 4px;color:var(--n)}.sous-titre small{color:var(--m);font-weight:500}
+#p-coller{margin-top:10px}
+table.kv{width:100%;border-collapse:collapse;font-size:15px}table.kv th{text-align:left;color:var(--m);font-weight:600;width:38%;padding:6px 8px 6px 0;vertical-align:top}table.kv td{padding:6px 0;overflow-wrap:anywhere}
+details.decouverte summary{cursor:pointer;padding:2px 0}details.decouverte h3{font-size:15px;margin:14px 0 4px}
+ol.rep{padding-left:20px;margin:4px 0}ol.rep li{margin:8px 0;line-height:1.4}ol.rep small{color:var(--m)}
+#p-txt{width:100%;font:inherit;font-size:15px;padding:10px;border:1px solid var(--l);border-radius:10px}
+
+/* réserves bloquantes */
+.verdict .vexec{margin:6px 0 2px;font-size:14px;font-weight:600}.verdict .vexec.non{color:#8a3b00}.verdict .vexec.oui{color:#1f7443}
+.verdict li.r-bl{font-weight:500}
+.apercu ul{margin:8px 0;padding-left:20px}.apercu li{margin:4px 0}.apercu .r-bad{color:var(--r)}

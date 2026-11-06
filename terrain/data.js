@@ -216,7 +216,10 @@ const MATERIAUX_BON = ['inox','acier','béton','polyester','autre'];
    n = 'ok' (vert), 'warn' (orange, sous réserve), 'bad' (rouge, exclu). f = champ concerné. */
 function faisabilite(secteur, a) {
   const R = [], add = (n, t, f) => R.push({n, t, f});
-  const has = k => a[k] !== undefined && a[k] !== '' && !(Array.isArray(a[k]) && !a[k].length);
+  const has = k => (a[k] !== undefined && a[k] !== '' && !(Array.isArray(a[k]) && !a[k].length)) || !!a[k + '__note'];
+  // Réponse décrite librement (bouton « Préciser ») sans case cochée : à relire, donc orange.
+  Object.keys(a).forEach(k => { if (k.endsWith('__note') && a[k] && /^(q[1-5]|sinistre|attente|delai|route|vendredi)__note$/.test(k) && !a[k.slice(0, -6)])
+    R.push({n: 'warn', t: `Réponse précisée à examiner : « ${a[k].length > 90 ? a[k].slice(0, 90) + '…' : a[k]} »`, f: k.slice(0, -6)}); });
   const inc = (k, v) => (a[k] || []).includes(v);
   const manque = [];
   const ask = (k, lib) => { if (!has(k)) manque.push(lib); };

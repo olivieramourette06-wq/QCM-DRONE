@@ -179,3 +179,9 @@ details.danger summary{cursor:pointer;color:var(--m);font-weight:600}
 .fld.f-ok{box-shadow:inset 4px 0 0 #2f9e5b;padding-left:12px}
 .chip.c-ok{background:#e3f4ea;color:#1f7443}.chip.c-warn{background:#fdf1d6;color:#8a5b00}.chip.c-bad{background:#fbe4df;color:#9b2c1b}
 @media print{.pv-bad{background:#fbe4df!important}.pv-warn{background:#fdf1d6!important}.pv-ok{background:#e3f4ea!important}}
+
+/* précision libre sous une question */
+.plus{margin-top:8px;background:none;border:1px dashed #b9c3d4;border-radius:10px;padding:8px 12px;color:var(--b);font-weight:600;cursor:pointer;min-height:40px}
+.notebox{margin-top:8px}
+.notebox textarea{background:#fbfcfe}
+@media print{.pnt{font-weight:400;font-style:italic;color:var(--m);margin-top:.5mm}}

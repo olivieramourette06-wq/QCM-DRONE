@@ -35,8 +35,8 @@ const CADRE = {t:'Le cadre de la mission', fais:true, f:[
   {id:'sinistre', type:'radio', o:YN3, l:'L’inspection fait-elle suite à un sinistre (dégât des eaux, choc, incendie) ou à une expertise ?'},
   {id:'attente', type:'radio', o:YN3, l:'Le client attend-il une mesure (épaisseur, dimensions), un avis sur l’état ou un certificat ?', h:'Tu montres et tu situes ; tu ne mesures pas et tu ne qualifies pas.'},
   {id:'delai', type:'radio', o:['plus de 3 semaines','1 à 3 semaines','sous 72 h (urgence)'], l:'Délai souhaité'},
-  {id:'route', type:'radio', o:['moins de 1 h 30','1 h 30 à 3 h','plus de 3 h'], l:'Temps de route depuis Le Cannet'},
-  {id:'vendredi', type:'radio', o:YN3, l:'L’intervention peut-elle avoir lieu un vendredi ?', h:'Pendant les 2 ans à 80 %, ton jour libre est le vendredi.'},
+  {id:'route', type:'radio', o:['moins de 1 h 30','1 h 30 à 3 h','plus de 3 h'], l:'Temps de route depuis ton point de départ'},
+  {id:'vendredi', type:'radio', o:YN3, l:'L’intervention peut-elle avoir lieu un vendredi ?', h:'Ton jour disponible pour les missions est le vendredi.'},
 ]};
 
 const SECTEURS = {
@@ -215,15 +215,17 @@ const MATERIAUX_BON = ['inox','acier','béton','polyester','autre'];
 /* ---------- Faisabilité : le cahier des charges traduit en feu vert / orange / rouge ----------
    n = 'ok' (vert), 'warn' (orange, sous réserve), 'bad' (rouge, exclu). f = champ concerné. */
 function faisabilite(secteur, a) {
-  const R = [], add = (n, t, f) => R.push({n, t, f});
+  // bl = réserve BLOQUANTE : à lever (en changeant la réponse) avant de pouvoir signer un bon d'intervention.
+  const R = [], add = (n, t, f, bl) => R.push(bl ? {n, t, f, bl: true} : {n, t, f});
+  const CRIT = ['q1', 'q2', 'q3', 'q4', 'q5', 'sinistre', 'attente'];
   const has = k => (a[k] !== undefined && a[k] !== '' && !(Array.isArray(a[k]) && !a[k].length)) || !!a[k + '__note'];
   // Réponse décrite librement (bouton « Préciser ») sans case cochée : à relire, donc orange.
   Object.keys(a).forEach(k => { if (k.endsWith('__note') && a[k] && /^(q[1-5]|sinistre|attente|delai|route|vendredi)__note$/.test(k) && !a[k.slice(0, -6)])
-    R.push({n: 'warn', t: `Réponse précisée à examiner : « ${a[k].length > 90 ? a[k].slice(0, 90) + '…' : a[k]} »`, f: k.slice(0, -6)}); });
+    R.push({n: 'warn', t: `Réponse précisée à examiner : « ${a[k].length > 90 ? a[k].slice(0, 90) + '…' : a[k]} »`, f: k.slice(0, -6), bl: CRIT.includes(k.slice(0, -6))}); });
   const inc = (k, v) => (a[k] || []).includes(v);
-  const manque = [];
-  const ask = (k, lib) => { if (!has(k)) manque.push(lib); };
-  const nsp = (k, t) => { if (a[k] === 'Je ne sais pas') add('warn', t, k); };
+  const manque = [], manqueBl = [];
+  const ask = (k, lib) => { if (!has(k)) (CRIT.includes(k) ? manqueBl : manque).push(lib); };
+  const nsp = (k, t) => { if (a[k] === 'Je ne sais pas') add('warn', t, k, CRIT.includes(k)); };
 
   // 1. Vol uniquement à l'intérieur
   if (a.q1 === 'Non') add('bad', 'Le drone doit entrer par l’ouverture et voler uniquement à l’intérieur : décollage et vol dehors exclus (drone sans classe).', 'q1');
@@ -237,8 +239,8 @@ function faisabilite(secteur, a) {
     else add('ok', `Ouverture de ${m} cm : passage confortable.`, 'ouv');
   } else {
     if (a.q2 === 'Non') add('bad', 'Ouverture de moins de 40 cm : le Stereo 3 avec sa cage ne passe pas.', 'q2');
-    else if (a.q2 === 'Oui') add('warn', 'Ouverture d’au moins 40 cm annoncée : demander les dimensions exactes (45 cm et plus = confortable).', 'ouv');
-    else add('warn', 'Faire mesurer la plus petite ouverture (largeur × hauteur).', 'ouv');
+    else if (a.q2 === 'Oui') add('warn', 'Ouverture d’au moins 40 cm annoncée : demander les dimensions exactes (45 cm et plus = confortable).', 'ouv', true);
+    else add('warn', 'Faire mesurer la plus petite ouverture (largeur × hauteur).', 'ouv', true);
   }
 
   if (secteur === 'bat') {
@@ -253,12 +255,12 @@ function faisabilite(secteur, a) {
     nsp('q3', 'Zone ATEX ou poussières : à vérifier, exclu si oui.'); ask('q3', 'ATEX');
     if (a.q4 === 'Non') add('bad', secteur === 'agri' ? 'Cuves ni vides ni nettoyées le jour J : pas d’intervention.' : 'Ouvrage ni à l’arrêt, ni consigné, ni vidé et refroidi : pas d’intervention.', 'q4');
     nsp('q4', secteur === 'agri' ? 'Cuves vides et nettoyées : à confirmer.' : 'Arrêt, consignation, vidange et refroidissement : à confirmer.'); ask('q4', secteur === 'agri' ? 'cuves vides' : 'ouvrage à l’arrêt');
-    if (a.q5 === 'Non') add('warn', 'Personne du site à l’ouverture : obligatoire. Sans elle, pas d’intervention.', 'q5');
+    if (a.q5 === 'Non') add('warn', 'Personne du site à l’ouverture : obligatoire. Sans elle, pas d’intervention.', 'q5', true);
     nsp('q5', 'Personne du site à l’ouverture : à obtenir.'); ask('q5', 'personne à l’ouverture');
   }
 
   // Cadre de la mission
-  if (a.sinistre === 'Oui') add('bad', 'Après sinistre ou expertise : exclu pendant les 2 ans à 80 % chez Abeille.', 'sinistre');
+  if (a.sinistre === 'Oui') add('bad', 'Après sinistre ou expertise : exclu (engagement lié à ta situation professionnelle actuelle).', 'sinistre');
   nsp('sinistre', 'Lien avec un sinistre : à éclaircir (exclu si oui).'); ask('sinistre', 'sinistre');
   if (a.attente === 'Oui') add('bad', 'Le client attend une mesure, un avis sur l’état ou un certificat : hors de ton métier. Possible seulement s’il accepte une inspection visuelle (images).', 'attente');
   nsp('attente', 'Attente du client (mesure, avis, certificat ?) : à clarifier.'); ask('attente', 'attente du client');
@@ -267,18 +269,18 @@ function faisabilite(secteur, a) {
   if (a.route === '1 h 30 à 3 h') add('warn', 'Plus de 1 h 30 de route : km facturés (0,60 €/km), journée longue.', 'route');
   if (a.route === 'plus de 3 h') add('warn', 'Plus de 3 h de route : hors zone de démarrage, nuitée à prévoir. Grouper avec d’autres sites ou refuser.', 'route');
   ask('route', 'temps de route');
-  if (a.vendredi === 'Non') add('warn', 'Pas possible le vendredi : incompatible avec ton jour libre tant que tu es à 80 %.', 'vendredi');
+  if (a.vendredi === 'Non') add('warn', 'Pas possible le vendredi : incompatible avec ton jour disponible.', 'vendredi', true);
   nsp('vendredi', 'Vendredi possible ? À confirmer.');
   if ((a.livrable || '').includes('rapport')) add('warn', 'Rapport détaillé : localisation des observations à valider pendant la démo du Stereo 3 avant de le vendre.', 'livrable');
   if (inc('pourquoi', 'demande de l’assureur') || (a.dest || []).some(x => /assureur/.test(x)))
-    add('warn', 'Demande ou destinataire assureur : vérifier que c’est compatible avec ta situation chez Abeille (aucun constat après sinistre).', 'pourquoi');
+    add('warn', 'Demande ou destinataire assureur : vérifier que c’est compatible avec ta situation professionnelle (aucun constat après sinistre).', 'pourquoi');
 
   // Spécifique au secteur
   if (secteur === 'agri') {
     if (!(+a.nbP || 0) && !(+a.nbG || 0)) add('warn', 'Nombre de cuves à préciser.', 'nbP');
-    if (a.aere === 'non') add('warn', 'Cuves non aérées avant le vol : à organiser avec le site.', 'aere');
-    if (a.mesureAir === 'à prévoir') add('warn', 'Mesure de l’air (CO₂, O₂) à faire faire par le site avant l’ouverture.', 'mesureAir');
-    if (a.consigne === 'non') add('warn', 'Agitateurs et vannes non consignables : pas de vol tant qu’ils ne sont pas arrêtés.', 'consigne');
+    if (a.aere === 'non') add('warn', 'Cuves non aérées avant le vol : à organiser avec le site.', 'aere', true);
+    if (a.mesureAir === 'à prévoir') add('warn', 'Mesure de l’air (CO₂, O₂) à faire faire par le site avant l’ouverture.', 'mesureAir', true);
+    if (a.consigne === 'non') add('warn', 'Agitateurs et vannes non consignables : pas de vol tant qu’ils ne sont pas arrêtés.', 'consigne', true);
   } else {
     const n = Object.values(a.qty || {}).reduce((s, v) => s + (+v || 0), 0);
     if (!n) add('warn', `Nombre d’${secteur === 'indus' ? 'ouvrages' : 'éléments'} à préciser.`, 'qty');
@@ -289,18 +291,23 @@ function faisabilite(secteur, a) {
     if (T !== null && (T > 40 || T < -20)) add('bad', `Température intérieure ${T} °C : hors de la plage du drone (−20 à +40 °C).`, 'temp');
     else if (T !== null && T > 35) add('warn', `Température intérieure ${T} °C : proche de la limite du drone (+40 °C).`, 'temp');
     if (inc('habil', 'MASE')) add('bad', 'MASE exigé : tu n’as pas de MASE au démarrage.', 'habil');
-    if (inc('habil', 'N1') || inc('habil', 'N2')) add('warn', 'Habilitation N1 / N2 demandée : formation à prévoir avant la mission.', 'habil');
+    if (inc('habil', 'N1') || inc('habil', 'N2')) add('warn', 'Habilitation N1 / N2 demandée : formation à prévoir avant la mission.', 'habil', true);
     if (a.permis === 'oui') add('ok', 'Permis d’entrée en espace confiné : délivré par le site, tu n’entres pas toi-même.', 'permis');
   }
   if (secteur === 'bat') {
-    if (a.amiante === 'non') add('warn', 'Repérage amiante non disponible : à obtenir avant de voler.', 'amiante');
+    if (a.amiante === 'non') add('warn', 'Repérage amiante non disponible : à obtenir avant de voler.', 'amiante', true);
     if (a.eau === 'oui') add('warn', 'Eau, boue ou nids : risque pour le drone, à voir en photo avant.', 'eau');
-    if (a.circulation === 'oui') add('warn', 'Circulation près de l’accès : balisage à prévoir avec le gestionnaire.', 'circulation');
-    if (a.mesureAir === 'oui') add('warn', 'Volume fermé : mesure d’air par le gestionnaire avant l’ouverture.', 'mesureAir');
+    if (a.circulation === 'oui') add('warn', 'Circulation près de l’accès : balisage à prévoir avec le gestionnaire.', 'circulation', true);
+    if (a.mesureAir === 'oui') add('warn', 'Volume fermé : mesure d’air par le gestionnaire avant l’ouverture.', 'mesureAir', true);
   }
 
+  if (manqueBl.length) add('warn', 'À demander avant l’intervention : ' + manqueBl.join(', ') + '.', null, true);
   if (manque.length) add('warn', 'À demander : ' + manque.join(', ') + '.', null);
   const niveau = R.some(r => r.n === 'bad') ? 'bad' : R.some(r => r.n === 'warn') ? 'warn' : 'ok';
-  return {niveau, raisons: R.sort((x, y) => ({bad: 0, warn: 1, ok: 2}[x.n] - {bad: 0, warn: 1, ok: 2}[y.n]))};
+  const ordre = r => r.n === 'bad' ? 0 : r.bl ? 1 : r.n === 'warn' ? 2 : 3;
+  const raisons = R.sort((x, y) => ordre(x) - ordre(y));
+  // Exécutable = aucune exclusion et aucune réserve bloquante. Une signature ne change jamais ce résultat.
+  const bloquants = raisons.filter(r => r.n === 'bad' || r.bl);
+  return {niveau, raisons, bloquants, executable: !bloquants.length};
 }
 const VERDICT = {ok: ['Intervention possible', '🟢'], warn: ['Sous réserve', '🟠'], bad: ['Intervention exclue', '🔴']};

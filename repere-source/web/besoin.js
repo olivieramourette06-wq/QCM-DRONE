@@ -323,7 +323,7 @@ function ficheProspect(box, key) {
   button(a, 'Partager la fiche (fichier)', () => { const p = construire(); partagerProspect(p); });
 }
 
-/* Liste des prospects enregistrés (onglet Terrain). */
+/* Liste des prospects enregistrés (onglet Carnet). */
 function prospectsList(box) {
   const l = lireProspects();
   const d = details(box, 'Mes prospects qualifiés · ' + l.length);

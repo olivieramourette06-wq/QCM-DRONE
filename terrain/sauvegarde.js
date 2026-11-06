@@ -16,7 +16,7 @@ async function exporterSauvegarde() {
 }
 
 const dossierValide = d => d && typeof d.id === 'string' && SECTEURS[d.secteur] && d.q && typeof d.q === 'object' && d.bon && typeof d.bon === 'object';
-const prospectValide = p => p && typeof p.id === 'string' && p.type === 'repere-prospect';
+const prospectValide = p => p && typeof p.id === 'string' && (p.type === 'repere-prospect' || p.type === 'prospect');
 const dateDe = x => +(x.maj || x.recu || x.cree || 0);
 
 /* Compare le fichier à ce qui est sur l'appareil, sans rien changer. */

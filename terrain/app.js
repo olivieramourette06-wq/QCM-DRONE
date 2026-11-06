@@ -26,8 +26,11 @@ function save(now) {
     try { localStorage.setItem(KEY, JSON.stringify(S)); if (saveErr) { saveErr = false; toast('Enregistré'); } }
     catch (e) { saveErr = true; toast('⚠️ Enregistrement impossible : mémoire pleine ou navigation privée. Fais une sauvegarde.', 6000); }
   };
-  if (now) go(); else saveT = setTimeout(go, 250);
+  if (now) go(); else saveT = setTimeout(() => { saveT = null; go(); }, 250);
 }
+/* Ne rien perdre si l'appli passe en arrière-plan juste après une saisie. */
+addEventListener('pagehide', () => { if (saveT) save(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) save(true); });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 function toast(t, ms = 2200, action, fn) {
@@ -252,6 +255,7 @@ function nouveau(secteur, base) {
     calc: base ? JSON.parse(JSON.stringify(base.calc)) : {manuel: false, v: null},
     bon: {num: '', devis: '', date: today(), ov: {}, site: {}, units: [], fin: {}, sigPilote: null, sigClient: null, signe: false}};
   if (base) d.origine = base.id;
+  if (base && base.prospectId) { d.prospectId = base.prospectId; if (base.contexte) d.contexte = JSON.parse(JSON.stringify(base.contexte)); const p = (S.prospects || []).find(x => x.id === base.prospectId); if (p) p.dossiers = [...new Set([...(p.dossiers || []), d.id])]; }
   S.dossiers.unshift(d); save(true);
   return d;
 }
@@ -264,7 +268,8 @@ function route() {
   const h = location.hash.replace(/^#\/?/, '').split('/');
   window.scrollTo(0, 0);
   if (h[0] === 'd' && dossier(h[1])) return vueDossier(dossier(h[1]), h[2] || 'q');
-  if (h[0] === 'p' && h[1]) return vueProspect(h[1]);
+  if (h[0] === 'p-nouveau') return nouveauProspect();
+  if (h[0] === 'p' && h[1]) return vueProspect(h[1], h[2]);
   if (h[0] === 'reglages') return vueReglages();
   if (h[0] === 'nouveau') return vueNouveau();
   vueAccueil();
@@ -287,7 +292,7 @@ function vueAccueil() {
     <a class="btn primary big" href="#/nouveau">＋ Nouveau dossier</a>
     ${blocProspects()}
     ${list.length && prospects().length ? '<h2 class="sous-titre">Dossiers</h2>' : ''}
-    ${list.length ? `<input class="search" type="search" placeholder="Rechercher un client, une commune…" id="search">` : ''}
+    ${list.length || prospects().length ? `<input class="search" type="search" placeholder="Rechercher un client, un prospect, une commune…" id="search">` : ''}
     <div id="list">${list.map(d => {
       const sec = SECTEURS[d.secteur], e = etat(d);
       return `<div class="swipe" data-id="${d.id}" data-s="${esc((d.q.client || '') + ' ' + (d.q.adresse || '') + ' ' + sec.nom).toLowerCase()}">
@@ -300,7 +305,7 @@ function vueAccueil() {
     }).join('') || `<div class="empty"><p><b>Aucun dossier pour l’instant.</b></p><p>Un dossier suit une mission du premier appel à la signature : le questionnaire préremplit le devis, puis le bon d’intervention, que le client signe au doigt sur place.</p></div>`}</div>
     ${list.length ? '<p class="foot-note">Astuce : fais glisser un dossier vers la gauche ou la droite pour le supprimer.</p>' : ''}
     <p class="foot-note">Les dossiers restent sur cet appareil : rien n’est envoyé en ligne. Pense à faire une sauvegarde de temps en temps (⚙︎).</p>`;
-  const s = $('#search'); if (s) s.oninput = () => { const t = s.value.toLowerCase().trim(); $$('.swipe').forEach(c => c.hidden = t && !c.dataset.s.includes(t)); };
+  const s = $('#search'); if (s) s.oninput = () => { const t = s.value.toLowerCase().trim(); $$('.swipe, .prospect').forEach(c => c.hidden = t && !c.dataset.s.includes(t)); };
   $$('.swipe').forEach(glisser);
   $$('[data-del]').forEach(b => b.onclick = () => supprimer(b.dataset.del));
   brancherProspects();
@@ -398,7 +403,8 @@ function vueDossier(d, tab) {
 /* --- questionnaire dynamique --- */
 function champ(f, d) {
   const v = d.q[f.id], sec = SECTEURS[d.secteur], name = 'f-' + f.id;
-  const head = `<span class="lbl">${esc(f.l)}${f.h ? `<small>${esc(f.h)}</small>` : ''}</span>`;
+  const src = d.q.__src && d.q.__src[f.id] ? ' <em class="src">Repris de la fiche prospect · à confirmer</em>' : '';
+  const head = `<span class="lbl">${esc(f.l)}${src}${f.h ? `<small>${esc(f.h)}</small>` : ''}</span>`;
   let body = '';
   if (f.type === 'radio' || f.type === 'multi') {
     const sel = f.type === 'multi' ? (v || []) : [v];
@@ -429,7 +435,7 @@ function champ(f, d) {
         <label><span class="lbl">Durée aller (min)</span><input type="number" inputmode="numeric" min="0" data-a="trajetMin" value="${esc(q.trajetMin || '')}" placeholder="${esc(q.trajetEst ? q.trajetEst.min : '')}"></label></div>
         <a class="btn" id="plans" target="_blank" rel="noopener">Vérifier l’itinéraire dans Plans</a>
         <p class="muted small">Plans s’ouvre en ligne avec l’adresse : à toi de choisir. Le calcul de l’appli, lui, reste sur le téléphone (centre de la commune, ±15 % environ).</p></details>`;
-    return `<div class="fld" data-id="${f.id}"><span class="lbl">${esc(f.l)}</span>${body}</div>`;
+    return `<div class="fld" data-id="${f.id}"><span class="lbl">${esc(f.l)}${src}</span>${body}</div>`;
   }
   if (f.type === 'textarea') body = `<textarea rows="2" name="${name}">${esc(v || '')}</textarea>`;
   else if (f.type === 'num') body = `<div class="unit"><input type="number" inputmode="decimal" step="${f.step || '1'}" min="0" name="${name}" value="${esc(v ?? '')}">${f.u ? `<span>${esc(f.u)}</span>` : ''}</div>`;
@@ -449,7 +455,7 @@ function wireSteppers(root, onChange) {
 
 function paneQ(d, el) {
   const sec = SECTEURS[d.secteur];
-  el.innerHTML = `<button type="button" id="q-mini" class="mini"></button>${d.decouverte ? carteDecouverte(d.decouverte) : ''}<div id="q-alerte"></div>
+  el.innerHTML = `<button type="button" id="q-mini" class="mini"></button>${carteContexte(d)}<div id="q-alerte"></div>
     ${sec.sections.map((s, i) => `<section class="card pad${s.fais ? ' fais' : ''}"><h2><i>${i < 2 ? '!' : i - 1}</i>${esc(s.t)}</h2>${s.f.map(f => champ(f, d)).join('')}</section>`).join('')}
     <div class="row-btns"><a class="btn primary" href="#/d/${d.id}/devis">Voir le devis ›</a><button class="btn" id="q-print">PDF du questionnaire</button></div>
     <details class="card pad danger"><summary>Autres actions</summary>
@@ -504,6 +510,8 @@ function paneQ(d, el) {
     else { const i = $('input,textarea', w); i.oninput = () => set(f.id, f.type === 'num' ? i.value : i.value); }
   }));
   if (lock) { $$('input,textarea,.step button', el).forEach(i => { if (!i.closest('details')) i.disabled = true; }); el.insertAdjacentHTML('afterbegin', '<div class="alert info">🔒 <span>Le bon est signé : le questionnaire est figé. Rouvre le bon pour le modifier.</span></div>'); }
+  const confirmer = e => { const w = e.target.closest('[data-id]'); if (w && d.q.__src && d.q.__src[w.dataset.id]) { delete d.q.__src[w.dataset.id]; const b = $('.src', w); if (b) b.remove(); touch(d); } };
+  el.addEventListener('input', confirmer); el.addEventListener('change', confirmer);
   deps();
   $('#q-mini').onclick = () => $('#q-alerte').scrollIntoView({behavior: 'smooth', block: 'center'});
   $('#q-print').onclick = () => fairePDF([htmlQuestionnaire(d)], `Questionnaire-${d.q.client || 'client'}`, 'Questionnaire');
@@ -787,7 +795,7 @@ function htmlDevis(d) {
   return `<section class="pp"><div class="ptop"><div><div class="ptag">${soc} · DÉTAIL DU DEVIS · USAGE INTERNE</div><h1>Détail du devis</h1></div><div class="pnum">${esc(d.q.client || '')}<br>${esc(sec.nom)} · ${frDate(today())}</div></div>
     <div class="pnote pv-${v.niveau}"><b>${VERDICT[v.niveau][0]}</b>${v.raisons.filter(x => x.n !== 'ok').map(x => '<br>· ' + esc(x.t)).join('')}</div>
     ${t ? `<div class="psec"><h2><i>→</i>Déplacement</h2>${esc(S.reglages.departVille || 'ton point de départ')} → ${esc(d.q.ville || '')} : ${t.km} km, ${hm(t.min)} aller (${t.saisi ? 'saisi' : 'estimation'}). ${t.inclus ? 'Inclus dans le forfait.' : `Facturé : 2 × (${t.km} − ${t.kmInclus}) = ${t.kmFact} km × 0,60 € = ${eur(t.montant)} HT.`}</div>` : ''}
-    ${d.decouverte ? htmlDecouverte(d.decouverte) : ''}
+    ${htmlContexte(d)}
     <div class="psec"><h2><i>€</i>Lignes du devis</h2><table class="dv">${r.lines.map(([l, x]) => `<tr><td>${esc(l)}</td><td class="r">${x < 0 ? '− ' : ''}${eur(Math.abs(x))}</td></tr>`).join('')}
       <tr class="sum"><td>Total HT</td><td class="r">${eur(r.total)}</td></tr><tr><td>TVA 20 %</td><td class="r">${eur(r.total * TVA)}</td></tr><tr class="sum"><td>Total TTC</td><td class="r">${eur(r.total * (1 + TVA))}</td></tr></table>
       <div class="pchk">${r.stats.map(([a, b]) => `<div>${esc(a)} : <b>${esc(b)}</b></div>`).join('')}</div></div>

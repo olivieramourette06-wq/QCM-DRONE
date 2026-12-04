@@ -3,35 +3,88 @@
    aide à l'argumentaire. Même vocabulaire que Repère. Données seulement : aucune décision automatique.
    Règles : montrer et situer, jamais mesurer ni qualifier ; aucun gain chiffré ; aucune référence inventée. */
 
-/* Les six étapes. Les questions sont des exemples à adapter, pas un questionnaire à réciter. */
+/* Les six étapes, en entonnoir : du plus large au plus précis. Chaque question existe en trois versions
+   (caves et agricole, industriel, bâtiments et ouvrages) ; on saute celles qui ne conviennent pas. */
 const ETAPES = [
-  {id: 'e1', nom: 'Situation', but: 'Comprendre l’existant : installations, pratiques, organisation, contraintes.', q: [
-    ['situation', 'Comment procédez-vous aujourd’hui pour observer l’intérieur de vos installations ?'],
-    ['installations', 'Quelles installations, combien, et comment y accède-t-on ?'],
-    ['qui', 'Qui s’en occupe aujourd’hui : vos équipes, un prestataire, un organisme de contrôle ?'],
-    ['moment', 'À quel moment de l’année ou de l’activité ces installations sont-elles disponibles ?']]},
-  {id: 'e2', nom: 'Difficultés ou opportunités', but: 'Problèmes réels, insatisfactions, mais aussi projets et améliorations sans problème.', q: [
-    ['difficulte', 'Qu’est-ce qui vous pose le plus de difficultés aujourd’hui ?'],
-    ['ameliorer', 'Qu’aimeriez-vous pouvoir améliorer, même si tout fonctionne correctement ?'],
-    ['projet', 'Avez-vous un projet à venir : travaux, revêtement, contrôle, réorganisation ?']]},
-  {id: 'e3', nom: 'Conséquences et enjeux', but: 'Effets opérationnels, humains, économiques ou décisionnels, tels qu’il les décrit. Ne rien inventer.', q: [
-    ['consequence', 'Quelles conséquences cela entraîne-t-il ?'],
-    ['mobilise', 'Qui est concerné, et combien de temps ou de personnes cela mobilise-t-il ?'],
-    ['sirien', 'Que se passe-t-il si rien ne change ?']]},
-  {id: 'e4', nom: 'Attentes', but: 'La situation souhaitée et ses critères de réussite.', q: [
-    ['attente', 'Qu’aimeriez-vous améliorer en priorité ?'],
-    ['reussite', 'À quoi verriez-vous que c’est réussi ?'],
-    ['forme', 'Sous quelle forme une information vous serait-elle utile : direct, fichiers, document ?']]},
-  {id: 'e5', nom: 'Priorisation', but: 'Faire choisir le besoin prioritaire, sans effacer les autres.', q: [
-    ['priorite', 'Parmi ces éléments, lequel est le plus important pour vous ?'],
-    ['ensuite', 'Et ensuite ?']]},
-  {id: 'e6', nom: 'Décision', but: 'Motivations, conditions, freins, acteurs, calendrier, prochaine étape. Sans conclure à une vente.', q: [
-    ['inciter', 'Qu’est-ce qui vous inciterait à modifier votre fonctionnement actuel ?'],
-    ['empecher', 'Qu’est-ce qui pourrait vous empêcher d’avancer ?'],
-    ['acteurs', 'Qui d’autre participe à la décision ?'],
-    ['calendrier', 'Quel calendrier envisagez-vous ? (budget, seulement s’il est évoqué)'],
-    ['suite', 'Quelle prochaine étape convenons-nous ?']]}
+  {id: 'e1', nom: 'Situation', but: 'Comment il fait aujourd’hui : ses installations, qui s’en occupe, quand elles sont disponibles.', q: [
+    ['situation', {agri: 'Aujourd’hui, comment vérifiez-vous l’intérieur de vos cuves : qui le fait, avec quoi, et à quel moment ?',
+      indus: 'Aujourd’hui, comment est vérifié l’intérieur de vos cuves, foyers ou réservoirs : qui le fait, avec quoi, à quelle occasion ?',
+      bat: 'Aujourd’hui, comment sont visités vos charpentes, piles, caves ou galeries : qui y va, et avec quel moyen d’accès ?'}],
+    ['installations', {agri: 'Combien de cuves avez-vous : béton, inox, résine ? Quelles tailles, et par où entre-t-on : porte, trou d’homme, trappe du haut ?',
+      indus: 'Quels ouvrages sont concernés : cuves de process, foyer de chaudière, réservoir sprinkler, gaines ? Combien, quelle hauteur, et quelle taille fait la plus petite ouverture ?',
+      bat: 'Quels volumes sont concernés : charpente, comble, pile creuse, caisson, cave voûtée, galerie ? Quelles surfaces ou hauteurs, et par où y accède-t-on ?'}],
+    ['qui', {agri: 'Quand avez-vous vu le haut des parois et le plafond de vos cuves pour la dernière fois ? Qu’aviez-vous remarqué ?',
+      indus: 'À quand remonte la dernière visite intérieure, et qui l’a faite : vos équipes, le chaudiériste, un organisme de contrôle ?',
+      bat: 'À quand remonte la dernière visite de ces volumes, et qui l’a faite : vos services, un bureau d’études, une entreprise ?'}],
+    ['moment', {agri: 'À quel moment vos cuves sont-elles vides et nettoyées : après les soutirages, avant les vendanges, en été ?',
+      indus: 'Quand vos installations sont-elles arrêtées, vidées et consignées : arrêt technique annuel, fin de campagne ?',
+      bat: 'Quand ces volumes sont-ils accessibles sans gêner personne : période de travaux, fermeture, visite programmée ?'}]]},
+  {id: 'e2', nom: 'Difficultés ou opportunités', but: 'Ce qui le gêne, ce qu’il ne voit pas, mais aussi ce qu’il aimerait améliorer même quand tout va bien.', q: [
+    ['difficulte', {agri: 'Qu’est-ce qui est le plus compliqué quand vous voulez voir l’intérieur d’une cuve : y descendre, l’éclairage, voir le haut, le temps que ça prend ?',
+      indus: 'Qu’est-ce qui est le plus contraignant dans ces visites : l’entrée en espace confiné, l’échafaudage, la durée d’arrêt, les autorisations ?',
+      bat: 'Qu’est-ce qui est le plus contraignant pour voir ces zones : la nacelle, l’échafaudage, la hauteur, l’accès fermé, la sécurité ?'}],
+    ['zones', {agri: 'Y a-t-il des endroits que vous ne voyez jamais bien : le plafond, le haut des parois, la jonction fond-paroi, derrière les équipements ?',
+      indus: 'Quelles zones restent mal vues : les parois hautes du foyer, le toit de la cuve, le cône, derrière l’agitateur ou le serpentin ?',
+      bat: 'Quelles zones restent mal vues : la sous-face de la toiture, le haut des piles, les angles du caisson, les voûtes ?'}],
+    ['ameliorer', {agri: 'Même si tout va bien, y a-t-il quelque chose que vous aimeriez mieux connaître ou mieux suivre sur vos cuves ?',
+      indus: 'Même si tout fonctionne, y a-t-il quelque chose que vous aimeriez mieux connaître ou mieux suivre sur ces installations ?',
+      bat: 'Même sans souci particulier, y a-t-il quelque chose que vous aimeriez mieux connaître ou mieux suivre sur ces ouvrages ?'}],
+    ['projet', {agri: 'Avez-vous des travaux en vue : revêtement à refaire, cuves à remplacer, agrandissement, passage d’un expert ?',
+      indus: 'Un arrêt technique, une réparation, un nouveau revêtement ou un contrôle approche-t-il ?',
+      bat: 'Des travaux, un diagnostic, une vente ou une visite d’ouvrage sont-ils prévus ?'}]]},
+  {id: 'e3', nom: 'Conséquences et enjeux', but: 'Ce que cela lui coûte vraiment, avec ses mots et ses chiffres. Ne rien supposer, ne rien chiffrer à sa place.', q: [
+    ['consequence', {agri: 'Quand vous ne voyez pas bien l’intérieur, qu’est-ce que ça change pour vous : une décision de revêtement repoussée, un doute avant de remplir ?',
+      indus: 'Quand une zone n’est pas vue, qu’est-ce que ça entraîne : un arrêt qui s’allonge, une réparation découverte tard, une intervention en urgence ?',
+      bat: 'Quand une zone n’est pas vue, qu’est-ce que ça change pour vos décisions de travaux ou pour votre bureau d’études ?'}],
+    ['mobilise', {agri: 'Pour regarder l’intérieur d’une cuve aujourd’hui, combien de personnes et combien de temps faut-il, matériel compris ?',
+      indus: 'Pour une visite intérieure aujourd’hui, combien de personnes, combien de temps d’arrêt, et quel matériel : échafaudage, cordistes, surveillance ?',
+      bat: 'Pour une visite aujourd’hui, combien de personnes, combien de temps, et quel matériel : nacelle, échafaudage, fermeture de voie ?'}],
+    ['surprise', {agri: 'Avez-vous déjà eu une mauvaise surprise sur une cuve : une reprise imprévue, un vin à reprendre, une remarque d’un auditeur ?',
+      indus: 'Avez-vous déjà eu une mauvaise surprise : une réparation imprévue, un redémarrage retardé, une remarque d’un contrôleur ou d’un client ?',
+      bat: 'Avez-vous déjà eu une mauvaise surprise : des travaux imprévus, une zone découverte tard, une remarque du bureau d’études ?'}],
+    ['sirien', {agri: 'Si vous continuez comme aujourd’hui, qu’est-ce qui vous préoccupe le plus pour les prochaines années ?',
+      indus: 'Si rien ne change dans votre façon de faire, qu’est-ce qui vous préoccupe le plus pour les prochains arrêts ?',
+      bat: 'Si rien ne change, qu’est-ce qui vous préoccupe le plus pour ces ouvrages dans les prochaines années ?'}]]},
+  {id: 'e4', nom: 'Attentes', but: 'Ce qu’il voudrait obtenir, sous quelle forme, pour qui, et à quoi il verrait que c’est utile.', q: [
+    ['attente', {agri: 'Si l’intérieur de vos cuves pouvait être filmé sans que personne n’ait à y descendre, qu’aimeriez-vous voir en premier ?',
+      indus: 'Si l’intérieur pouvait être filmé sans que personne n’ait à y entrer, qu’aimeriez-vous voir en premier ?',
+      bat: 'Si ces volumes pouvaient être filmés sans nacelle ni échafaudage, qu’aimeriez-vous voir en premier ?'}],
+    ['reussite', {agri: 'À quoi verriez-vous qu’une inspection vous a servi : savoir quelles cuves traiter, préparer le devis du revêtement, rassurer le conseil ?',
+      indus: 'À quoi verriez-vous qu’une inspection vous a servi : préparer l’arrêt, cibler la réparation, répondre au contrôleur ou à votre client ?',
+      bat: 'À quoi verriez-vous qu’une inspection vous a servi : orienter le bureau d’études, chiffrer les travaux, compléter le dossier de l’ouvrage ?'}],
+    ['forme', {agri: 'Sous quelle forme : regarder en direct avec moi, recevoir les vidéos et photos rangées par cuve, ou un rapport avec chaque observation située ?',
+      indus: 'Sous quelle forme : regarder en direct, recevoir les vidéos et photos par ouvrage, ou un rapport avec chaque observation située ?',
+      bat: 'Sous quelle forme : regarder en direct, recevoir les vidéos et photos par volume, ou un rapport avec chaque observation située pour le bureau d’études ?'}],
+    ['destinataire', {agri: 'Qui regardera ces images : vous, l’œnologue, le maître de chai, l’applicateur du revêtement, un expert ?',
+      indus: 'Qui exploitera ces images : vous, la maintenance, le chaudiériste, la qualité, votre client ?',
+      bat: 'Qui exploitera ces images : vous, le bureau d’études, l’entreprise de travaux, le propriétaire ?'}],
+    ['suivi', {agri: 'Aimeriez-vous comparer vos cuves d’une année sur l’autre, aux mêmes endroits ? À quel rythme ?',
+      indus: 'Aimeriez-vous comparer d’un arrêt à l’autre, aux mêmes endroits ? À quel rythme ?',
+      bat: 'Aimeriez-vous suivre ces zones d’une visite à l’autre, aux mêmes endroits ? À quel rythme ?'}]]},
+  {id: 'e5', nom: 'Priorisation', but: 'Lui faire choisir ce qui compte le plus, sans effacer le reste. C’est lui qui choisit.', q: [
+    ['priorite', 'Parmi tout ce que vous m’avez dit, si vous ne deviez traiter qu’un point cette année, lequel serait-ce ?'],
+    ['urgence', 'Qu’est-ce qui rend ce point plus important maintenant qu’avant : un projet, un incident, une échéance ?'],
+    ['ensuite', 'Et juste après, qu’est-ce qui viendrait ?']]},
+  {id: 'e6', nom: 'Décision', but: 'Ce qui le ferait avancer, ce qui le retient, qui décide et quand. Sans conclure à une vente.', q: [
+    ['inciter', {agri: 'Qu’est-ce qui vous déciderait à faire une première inspection : voir une démonstration, un prix par cuve, une date avant les vendanges ?',
+      indus: 'Qu’est-ce qui vous déciderait à essayer : une démonstration sur un ouvrage, un devis détaillé, une date calée sur l’arrêt ?',
+      bat: 'Qu’est-ce qui vous déciderait à essayer : un exemple de livrable, un devis par volume, une date avant les travaux ?'}],
+    ['empecher', {agri: 'Qu’est-ce qui pourrait vous faire attendre : le budget de l’année, le calendrier de la cave, l’avis de quelqu’un, un doute sur ce que le drone verra ?',
+      indus: 'Qu’est-ce qui pourrait vous faire attendre : le budget, le planning d’arrêt, le plan de prévention, un doute sur ce que le drone verra ?',
+      bat: 'Qu’est-ce qui pourrait vous faire attendre : le budget, le marché de travaux, une autorisation, un doute sur ce que le drone verra ?'}],
+    ['acteurs', {agri: 'Qui doit donner son accord : le président, le conseil d’administration, l’œnologue, le maître de chai ?',
+      indus: 'Qui valide ce type de prestation : le responsable maintenance, la direction du site, le HSE, les achats ?',
+      bat: 'Qui valide : le maître d’ouvrage, le gestionnaire, le bureau d’études, la collectivité ?'}],
+    ['calendrier', {agri: 'Quand vos cuves seront-elles vides et accessibles la prochaine fois ? Y a-t-il une date limite ?',
+      indus: 'Quand est le prochain arrêt technique, et pour quand vous faut-il un devis ?',
+      bat: 'Quand ces volumes seront-ils accessibles, et y a-t-il une date de travaux ou de visite à respecter ?'}],
+    ['budget', 'Comment se décide ce type de dépense chez vous : budget annuel, devis à comparer, montant au-delà duquel il faut un accord ? (seulement si le sujet vient)'],
+    ['suite', {agri: 'Que faisons-nous maintenant : je passe mesurer les ouvertures de vos cuves, je vous envoie un devis, une démonstration, ou je vous rappelle à une date ?',
+      indus: 'Que faisons-nous maintenant : une visite pour relever les ouvertures, un devis, une démonstration, ou un rappel avant l’arrêt ?',
+      bat: 'Que faisons-nous maintenant : une visite des accès, un devis par volume, un exemple de livrable, ou un rappel à une date ?'}]]}
 ];
+/* Texte d'une question pour un secteur (agri, indus, bat). */
+const qTexte = (q, secteur) => typeof q === 'string' ? q : (q[secteur] || q.indus);
 const ETATS_ETAPE = {'': 'auto', ok: 'Renseigné', approfondir: 'À approfondir', sansobjet: 'Sans objet'};
 
 /* Niveau 1 : cinq familles (axes d'analyse, pas une pyramide). */

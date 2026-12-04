@@ -200,8 +200,8 @@ function ongletDecouverte(p, el) {
   const lab = {ok: 'Renseigné', approfondir: 'À approfondir', sansobjet: 'Sans objet'};
   el.innerHTML = `<p class="muted small">Découverte du ${new Date(dc.cree).toLocaleDateString('fr-FR')}${dc.source ? ' · venue de ' + esc(dc.source) : ''}${p.decouvertes.length > 1 ? ` · ${p.decouvertes.length - 1} précédente${p.decouvertes.length > 2 ? 's' : ''} conservée${p.decouvertes.length > 2 ? 's' : ''}` : ''}. Enregistrée à chaque saisie.</p>
     <div class="etapes">${ETAPES.map((e, i) => { const s = etatEtape(dc, e); return `<button type="button" class="et et-${s}${cour && cour.id === e.id ? ' on' : ''}" data-et="${e.id}"><b>${i + 1}</b>${esc(e.nom)}<small>${lab[s]}</small></button>`; }).join('')}<button type="button" class="et${!cour ? ' on' : ''}" data-et="synth"><b>✓</b>Synthèse<small>${aPreciser(p).length} à préciser</small></button></div>
-    ${cour ? `<section class="card pad"><h2>${ETAPES.indexOf(cour) + 1}. ${esc(cour.nom)}</h2><p class="muted small">${esc(cour.but)} Les questions sont des exemples : saute celles qui ne conviennent pas.</p>
-      ${cour.q.map(([qid, q]) => `<label class="fld"><span class="lbl">${esc(q)}</span><textarea rows="2" data-rep="${qid}" placeholder="Ses mots (dit par le client)">${esc(motsDe(dc, cour.id, qid))}</textarea></label>`).join('')}
+    ${cour ? `<section class="card pad"><h2>${ETAPES.indexOf(cour) + 1}. ${esc(cour.nom)}</h2><p class="muted small">${esc(cour.but)} Questions pour ${esc((SECTEURS[p.secteur] || {}).nom || '')} (type de client dans la fiche) : saute celles qui ne conviennent pas, ajoute les tiennes.</p>
+      ${cour.q.map(([qid, q]) => `<label class="fld"><span class="lbl">${esc(qTexte(q, p.secteur))}</span><textarea rows="2" data-rep="${qid}" placeholder="Ses mots (dit par le client)">${esc(motsDe(dc, cour.id, qid))}</textarea></label>`).join('')}
       ${(dc.perso[cour.id] || []).map((x, i) => `<div class="fld perso"><input data-pq="${i}" value="${esc(x.q)}" placeholder="Ma question"><textarea rows="2" data-pr="${i}" placeholder="Ses mots">${esc(x.r || '')}</textarea></div>`).join('')}
       <button type="button" class="plus" id="d-addq">＋ Ajouter ma question ou une observation</button>
       <label class="fld"><span class="lbl">Mes notes <small>Mon interprétation, distincte de ses mots.</small></span><textarea rows="2" data-notes>${esc((dc.etapes[cour.id] || {}).notes || '')}</textarea></label>
@@ -355,7 +355,7 @@ function lignesBesoins(b) {
 function carteContexte(d) {
   if (d.contexte) {
     const c = d.contexte, p = prospect(d.prospectId), dc = c.decouverte;
-    const reps = dc ? ETAPES.flatMap(e => [...e.q.map(([qid, q]) => [q, motsDe(dc, e.id, qid)]), ...(dc.perso[e.id] || []).map(x => [x.q, x.r])]).filter(x => x[1]) : [];
+    const reps = dc ? ETAPES.flatMap(e => [...e.q.map(([qid, q]) => [qTexte(q, d.secteur), motsDe(dc, e.id, qid)]), ...(dc.perso[e.id] || []).map(x => [x.q, x.r])]).filter(x => x[1]) : [];
     return `<details class="card pad decouverte"><summary><b>🎯 Contexte commercial</b> · au ${new Date(c.le).toLocaleDateString('fr-FR')}${p ? ` · <a href="#/p/${p.id}/besoins">fiche à jour ›</a>` : ''}</summary>
       <p class="muted small">Photographie de la découverte à l’ouverture du dossier : déclaratif, non vérifié techniquement. Les données techniques viennent du questionnaire ci-dessous.</p>
       <table class="kv">${lignesBesoins(c.besoins).map(([l, v]) => `<tr><th>${esc(l)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
